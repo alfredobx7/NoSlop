@@ -3,45 +3,62 @@
 This repo is to store skills for Claude code and Codex.
 
 Min samling av agent-skills (SKILL.md) för Claude Code, Codex och andra AI-kodagenter.
-Skills är grupperade efter källa. Varje källa har sin ursprungliga licens i sin mapp.
+Alla skills ligger i `.claude/skills/`. Varje källas licens ligger där som `LICENSE-<källa>`.
 
 ## Innehåll
 
-### [superpowers](skills/superpowers) — från [obra/superpowers](https://github.com/obra/superpowers) (MIT)
+### superpowers — från [obra/superpowers](https://github.com/obra/superpowers) (MIT)
 
 | Skill | Beskrivning |
 |---|---|
-| [brainstorming](skills/superpowers/brainstorming) | Utforska idéer och krav innan något skapas eller byggs |
-| [executing-plans](skills/superpowers/executing-plans) | Genomför en implementationsplan steg för steg |
-| [systematic-debugging](skills/superpowers/systematic-debugging) | Metodisk felsökning innan man föreslår en fix |
-| [using-git-worktrees](skills/superpowers/using-git-worktrees) | Isolerad arbetsyta med git worktrees |
-| [writing-plans](skills/superpowers/writing-plans) | Skriv en plan för flerstegsuppgifter innan kodning |
+| [brainstorming](.claude/skills/brainstorming) | Utforska idéer och krav innan något skapas eller byggs |
+| [executing-plans](.claude/skills/executing-plans) | Genomför en implementationsplan steg för steg |
+| [systematic-debugging](.claude/skills/systematic-debugging) | Metodisk felsökning innan man föreslår en fix |
+| [using-git-worktrees](.claude/skills/using-git-worktrees) | Isolerad arbetsyta med git worktrees |
+| [writing-plans](.claude/skills/writing-plans) | Skriv en plan för flerstegsuppgifter innan kodning |
 
-### [mattpocock](skills/mattpocock) — från [mattpocock/skills](https://github.com/mattpocock/skills) (MIT)
-
-| Skill | Beskrivning |
-|---|---|
-| [domain-modeling](skills/mattpocock/domain-modeling) | Domänmodell, GLOSSARY.md och ADR:er |
-| [grill-with-docs](skills/mattpocock/grill-with-docs) | Granska en plan hårt mot projektets dokumentation |
-| [grilling](skills/mattpocock/grilling) | Stresstesta en plan, ett beslut eller en idé |
-
-### [ponytail](skills/ponytail) — från [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) (MIT)
+### mattpocock — från [mattpocock/skills](https://github.com/mattpocock/skills) (MIT)
 
 | Skill | Beskrivning |
 |---|---|
-| [ponytail](skills/ponytail/ponytail) | "Lat senior-utvecklare": minsta ändringen som löser uppgiften |
-| [ponytail-audit](skills/ponytail/ponytail-audit) | Kvalitetsgranskning av hela repot |
-| [ponytail-debt](skills/ponytail/ponytail-debt) | Lista alla `shortcut:`-kommentarer som teknisk skuld |
-| [ponytail-gain](skills/ponytail/ponytail-gain) | Visa uppmätta besparingar |
-| [ponytail-help](skills/ponytail/ponytail-help) | Snabbreferens för ponytail |
-| [ponytail-review](skills/ponytail/ponytail-review) | Kvalitetsgranskning av en ändring |
+| [domain-modeling](.claude/skills/domain-modeling) | Domänmodell, GLOSSARY.md och ADR:er |
+| [grill-with-docs](.claude/skills/grill-with-docs) | Granska en plan hårt mot projektets dokumentation |
+| [grilling](.claude/skills/grilling) | Stresstesta en plan, ett beslut eller en idé |
+| [grill-me](.claude/skills/grill-me) | Egen genväg: `/grill-me` startar grilling |
+
+### ponytail — från [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) (MIT)
+
+| Skill | Beskrivning |
+|---|---|
+| [ponytail](.claude/skills/ponytail) | "Lat senior-utvecklare": minsta ändringen som löser uppgiften |
+| [ponytail-audit](.claude/skills/ponytail-audit) | Kvalitetsgranskning av hela repot |
+| [ponytail-debt](.claude/skills/ponytail-debt) | Lista alla `shortcut:`-kommentarer som teknisk skuld |
+| [ponytail-gain](.claude/skills/ponytail-gain) | Visa uppmätta besparingar |
+| [ponytail-help](.claude/skills/ponytail-help) | Snabbreferens för ponytail |
+| [ponytail-review](.claude/skills/ponytail-review) | Kvalitetsgranskning av en ändring |
 
 ## Installera
 
-Kopiera en skill-mapp till din agents skills-mapp, t.ex. för Claude Code:
+Kopiera hela `.claude`-mappen till roten av ditt projekt och starta en ny session i Claude Code.
+Från det här repots rot:
 
 ```powershell
-Copy-Item -Recurse skills\superpowers\brainstorming $HOME\.claude\skills\
+Copy-Item -Recurse -Force .claude C:\sökväg\till\projektet\
 ```
 
-`skills-lock.json` anger exakt vilken commit i originalrepot varje skill kommer från.
+Eller en gång för alla projekt på datorn:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+Copy-Item -Recurse -Force .claude\skills\* "$HOME\.claude\skills\"
+```
+
+För Codex: kopiera innehållet i `.claude/skills` till `.agents/skills` i projektet.
+
+## Regler, så att det alltid fungerar
+
+- Mappen måste heta `.claude` och ligga i projektets rot (inte i t.ex. `Skills.md/`).
+- Varje skill ligger direkt i `.claude/skills/<namn>/SKILL.md`, utan undergrupper.
+- Lägg in riktiga filer, inga länkar. Länkar blir tomma mappar när de kopieras.
+
+`skills-lock.json` anger vilken commit i originalrepot varje hämtad skill kommer från.
