@@ -37,6 +37,14 @@ Alla skills ligger i `.claude/skills/`. Varje källas licens ligger där som `LI
 | [ponytail-help](.claude/skills/ponytail-help) | Snabbreferens för ponytail |
 | [ponytail-review](.claude/skills/ponytail-review) | Kvalitetsgranskning av en ändring |
 
+### ui-ux-pro-max — från [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT)
+
+Kräver Python 3. Sökvägarna i `SKILL.md` är ändrade till `${CLAUDE_SKILL_DIR}`, och källans testfiler är inte med.
+
+| Skill | Beskrivning |
+|---|---|
+| [ui-ux-pro-max](.claude/skills/ui-ux-pro-max) | Sökbar databas med stilar, färger, typsnitt och UX-regler för gränssnitt |
+
 ## Installera
 
 Kopiera hela `.claude`-mappen till roten av ditt projekt och starta en ny session i Claude Code.
