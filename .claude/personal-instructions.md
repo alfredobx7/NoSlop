@@ -65,3 +65,7 @@ End every task with a summary in clear, simple Swedish that anyone can understan
 - what is not done or still uncertain
 
 Avoid jargon. If a technical term is needed, explain it in a few words.
+
+## Skills
+
+I want you to be using /poteto-mode as your main skill, when writing code, making PR:s or planning a new feature!
