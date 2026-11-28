@@ -1,168 +1,235 @@
 # Skills
 
-This repo is to store skills for Claude code and Codex.
+A curated collection of agent skills and personal coding instructions for **Claude Code**, **Codex**, **Cursor** and **Grok**.
 
-Min samling av agent-skills (SKILL.md) för Claude Code, Codex och andra AI-kodagenter.
-Alla skills ligger i `.claude/skills/`. Varje källas licens ligger där som `LICENSE-<källa>`.
+Every skill uses the open `SKILL.md` format, so the repository keeps a single copy of each one. A small installer puts the skills, the supporting files and the personal instructions in the right place for each agent.
 
-## Innehåll
+The main skill is **`/poteto-mode`** from [pstack](#pstack-main-skill-set). Start every task that needs rigor with it.
 
-### pstack — från [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack) (MIT)
+## Contents
 
-**Min huvud-skill.** Börja varje uppgift som kräver noggrannhet med `/poteto-mode`. Den matchar uppgiften mot
-en av 22 playbooks, till exempel buggfix, feature, refaktorering eller PR, och kör de andra skillsen själv när ett steg behöver dem.
-Övriga pstack-skills behöver du sällan anropa själv.
+- [Quick start](#quick-start)
+- [Install commands](#install-commands)
+- [What gets installed](#what-gets-installed)
+- [Updating a project](#updating-a-project)
+- [Repository layout](#repository-layout)
+- [Skills](#skills)
+- [Personal instructions](#personal-instructions)
+- [Maintaining this repository](#maintaining-this-repository)
+- [Sources and licenses](#sources-and-licenses)
 
-Hämtad från `harness/pstack/claude-code` i commit `b7b93c3` (2026-11-26), pstack version 0.15.48.
-Hela paketet är med: 59 skills, två subagenter i `.claude/agents/` och guiden i `.claude/docs/`.
-pstacks egen README ligger i [`.claude/README.md`](.claude/README.md). Den nya guiden börjar i [`.claude/docs/guide`](.claude/docs/guide/README.md).
+## Quick start
 
-| Skill | Beskrivning |
+1. Clone the repository with GitHub Desktop, or run:
+
+   ```powershell
+   git clone https://github.com/barrettaalfredo-hue/Skills.git
+   ```
+
+2. From the repository root, install everything into your project:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent all -Project C:\path\to\your\project
+   ```
+
+3. Start a new agent session in the project and type `/poteto-mode` followed by your task.
+
+`-ExecutionPolicy Bypass` applies only to this one run. It lets Windows run the installer without changing any system setting.
+
+## Install commands
+
+Run each command from the root of this repository. Replace `C:\path\to\your\project` with your project folder.
+
+| Agent | Command |
 |---|---|
-| [poteto-mode](.claude/skills/poteto-mode) | **Huvud-skillen.** Väljer playbook, gör en att göra-lista och kör resten av pstack. Startas bara med `/poteto-mode` |
-| [poteto-help](.claude/skills/poteto-help) | Hjälp med pstack: vilken skill, playbook eller princip som passar |
-| [setup-pstack](.claude/skills/setup-pstack) | Välj vilka modeller pstack använder per roll (valfritt, se nedan) |
-| [architect](.claude/skills/architect) | Skissa typer, signaturer och moduler innan koden skrivs |
-| [arena](.claude/skills/arena) | Flera parallella förslag på samma uppgift, väljer det bästa och lånar det starkaste från resten |
-| [swarm](.claude/skills/swarm) | Många parallella agenter som samlar ihop till en rapport |
-| [interrogate](.claude/skills/interrogate) | Hård granskning av kod eller PR, med flera modeller |
-| [blast-radius](.claude/skills/blast-radius) | Hitta vad en ändring kan förstöra utanför själva diffen |
-| [correct](.claude/skills/correct) | Hitta misstag agenter upprepar i repot och gör dem omöjliga |
-| [how](.claude/skills/how) | "Hur fungerar X?" och genomgång av kod innan ändring |
-| [why](.claude/skills/why) | "Varför är X så här?", designbeslut, regressioner |
-| [teach](.claude/skills/teach) | Förklarar ett arbete så att en människa förstår det |
-| [bro](.claude/skills/bro) | Säger om senaste svaret på enkelt språk |
-| [in-your-own-words](.claude/skills/in-your-own-words) | Agenten säger med egna ord vad den tror att du vill |
-| [ketchup](.claude/skills/ketchup) | Sammanfattar vad som hänt i chatten sedan ditt senaste meddelande |
-| [ketchup-video](.claude/skills/ketchup-video) | Som ketchup, men som en kort video |
-| [sharpen](.claude/skills/sharpen) | Gör en uppgift djupare, inte större, och skriver om prompten |
-| [reframe](.claude/skills/reframe) | Lär ut fackorden för det du bygger |
-| [figure-it-out](.claude/skills/figure-it-out) | Gör en egen playbook för stora eller ovanliga uppgifter |
-| [no-comments](.claude/skills/no-comments) | Kommentargranskaren Comment Sicko tar bort onödiga kommentarer |
-| [unslop](.claude/skills/unslop) | Tar bort typiska AI-formuleringar ur text |
-| [technical-writing](.claude/skills/technical-writing) | Standard för teknisk dokumentation |
-| [tdd](.claude/skills/tdd) | Testdriven utveckling, när du ber om det |
-| [typescript-best-practices](.claude/skills/typescript-best-practices) | TypeScript-regler för .ts- och .tsx-filer |
-| [benchmark-checklist](.claude/skills/benchmark-checklist) | Kontrollerar att en prestandamätning håller |
-| [create-verification-skill](.claude/skills/create-verification-skill) | Skapar en skill som testar appen som en användare |
-| [maintain-verification-skill](.claude/skills/maintain-verification-skill) | Håller den skillen i fas med koden |
-| [create-formal-verification-skill](.claude/skills/create-formal-verification-skill) | Skapar formell verifiering där buggar kostar mest |
-| [maintain-formal-verification-skill](.claude/skills/maintain-formal-verification-skill) | Håller den formella verifieringen i fas med koden |
-| [statechart](.claude/skills/statechart) | Kontrollerar en TLA+-modell av tillstånd och ritar den |
-| [make-bot-ui](.claude/skills/make-bot-ui) | Bygger gränssnitt för botar |
-| [show-me-your-work](.claude/skills/show-me-your-work) | Logg över beslut vid långa eller obevakade körningar |
-| [recall](.claude/skills/recall) | Återskapar senaste arbetssammanhanget från chatthistoriken |
-| [reflect](.claude/skills/reflect) | Hittar lärdomar i chatten och lägger in dem i rätt skill |
-| [automate-me](.claude/skills/automate-me) | Gör en egen `<namn>-mode`-skill av hur du brukar arbeta |
-| `principle-*` (24 st) | En princip per skill, till exempel `principle-fix-root-causes`. `poteto-mode` läser dem själv |
+| All four | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent all -Project C:\path\to\your\project` |
+| Claude Code | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent claude -Project C:\path\to\your\project` |
+| Codex | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent codex -Project C:\path\to\your\project` |
+| Cursor | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent cursor -Project C:\path\to\your\project` |
+| Grok | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent grok -Project C:\path\to\your\project` |
 
-Subagenter i `.claude/agents/`: `poteto-agent` (hjälpagent som `poteto-mode` startar) och `comment-sicko` (kommentargranskare som `/no-comments` använder).
+To install for more than one agent, separate the names with commas: `-Agent claude,cursor`.
 
-Bra att veta:
-- **Inga prefix.** I plugin-versionen heter kommandot `/pstack:poteto-mode`. Här är pstack vanliga skills, så det heter bara `/poteto-mode`.
-- **`/setup-pstack` är valfritt.** Utan den används pstacks standardmodeller. Kör du den skriver den en global fil, `~/.claude/rules/pstack-models.md`.
-- **Byggt för Cursor.** Steg som kräver Cursor-funktioner, till exempel Bugbot eller automations, hoppas över med en kort notering.
-- **Mappar som hör ihop.** Skillsen länkar till `.claude/docs/` och `.claude/agents/`, så de mapparna måste följa med.
-- **Bun för vissa skript.** Några skript i `poteto-mode` och `statechart` är TypeScript och körs med Bun när ett steg behöver dem.
+On macOS or Linux, install [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) and run:
 
-### superpowers — från [obra/superpowers](https://github.com/obra/superpowers) (MIT)
-
-| Skill | Beskrivning |
-|---|---|
-| [brainstorming](.claude/skills/brainstorming) | Utforska idéer och krav innan något skapas eller byggs |
-| [executing-plans](.claude/skills/executing-plans) | Genomför en implementationsplan steg för steg |
-| [systematic-debugging](.claude/skills/systematic-debugging) | Metodisk felsökning innan man föreslår en fix |
-| [using-git-worktrees](.claude/skills/using-git-worktrees) | Isolerad arbetsyta med git worktrees |
-| [writing-plans](.claude/skills/writing-plans) | Skriv en plan för flerstegsuppgifter innan kodning |
-
-### mattpocock — från [mattpocock/skills](https://github.com/mattpocock/skills) (MIT)
-
-| Skill | Beskrivning |
-|---|---|
-| [domain-modeling](.claude/skills/domain-modeling) | Domänmodell, GLOSSARY.md och ADR:er |
-| [grill-with-docs](.claude/skills/grill-with-docs) | Granska en plan hårt mot projektets dokumentation |
-| [grilling](.claude/skills/grilling) | Stresstesta en plan, ett beslut eller en idé |
-| [grill-me](.claude/skills/grill-me) | Egen genväg: `/grill-me` startar grilling |
-
-### ponytail — från [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) (MIT)
-
-| Skill | Beskrivning |
-|---|---|
-| [ponytail](.claude/skills/ponytail) | "Lat senior-utvecklare": minsta ändringen som löser uppgiften |
-| [ponytail-audit](.claude/skills/ponytail-audit) | Kvalitetsgranskning av hela repot |
-| [ponytail-debt](.claude/skills/ponytail-debt) | Lista alla `shortcut:`-kommentarer som teknisk skuld |
-| [ponytail-gain](.claude/skills/ponytail-gain) | Visa uppmätta besparingar |
-| [ponytail-help](.claude/skills/ponytail-help) | Snabbreferens för ponytail |
-| [ponytail-review](.claude/skills/ponytail-review) | Kvalitetsgranskning av en ändring |
-
-### ui-ux-pro-max — från [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT)
-
-Kräver Python 3. Sökvägarna i `SKILL.md` är ändrade till `${CLAUDE_SKILL_DIR}`, och källans testfiler är inte med.
-
-| Skill | Beskrivning |
-|---|---|
-| [ui-ux-pro-max](.claude/skills/ui-ux-pro-max) | Sökbar databas med stilar, färger, typsnitt och UX-regler för gränssnitt |
-
-## Installera
-
-Kopiera hela `.claude`-mappen till roten av ditt projekt och starta en ny session i Claude Code.
-Från det här repots rot:
-
-```powershell
-Copy-Item -Recurse -Force .claude C:\sökväg\till\projektet\
+```bash
+pwsh ./install.ps1 -Agent all -Project ~/path/to/your/project
 ```
 
-Eller en gång för alla projekt på datorn:
+## What gets installed
 
-```powershell
-New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
-Copy-Item -Recurse -Force .claude\skills\* "$HOME\.claude\skills\"
+Each agent gets its own folder in the project root. The installer copies the same skills, subagents and docs into every folder you choose.
+
+| Agent | Project folder | Skills | Personal instructions | How the instructions load |
+|---|---|---|---|---|
+| Claude Code | `.claude/` | `.claude/skills/` | `.claude/rules/personal-instructions.md` | Automatically, every session |
+| Codex | `.agents/` | `.agents/skills/` | `.agents/personal-instructions.md` | Through a line the installer adds to `AGENTS.md` |
+| Cursor | `.cursor/` | `.cursor/skills/` | `.cursor/rules/personal-instructions.mdc` | As an always-applied rule |
+| Grok | `.grok/` | `.grok/skills/` | `.grok/rules/personal-instructions.md` | Automatically, every session |
+
+Each agent folder also gets:
+
+- `agents/`: the pstack subagents `poteto-agent` and `comment-sicko`.
+- `docs/`: the pstack guide and the Claude Code adapter that the skills link to.
+
+The skills, subagents and docs must stay together, because the pstack skills link to each other through relative paths.
+
+**Using several agents in one project.** Cursor and Grok also read Claude Code's `.claude/` folder. If you install for Claude Code and for Cursor or Grok in the same project, those agents may list each skill twice. Install only for the agents you actually use in that project.
+
+## Updating a project
+
+1. Pull the latest changes in this repository: **Pull origin** in GitHub Desktop, or `git pull`.
+2. Run the same install command again.
+
+A project never updates by itself, because the installer copies files. Running it again overwrites files that have the same name. It never deletes anything, so a skill that was removed from this repository stays in the project until you delete its folder yourself.
+
+## Repository layout
+
+```text
+Skills/
+├── skills/          All skills, one folder per skill. Edit skills here.
+├── agents/          Subagent definitions used by pstack.
+├── docs/            pstack guide, Claude Code adapter and the pstack README.
+├── instructions/    personal-instructions.md, the only copy of the personal rules.
+├── claude/          Claude Code install target and notes.
+├── codex/           Codex install target and notes.
+├── cursor/          Cursor install target and notes.
+├── grok/            Grok install target and notes.
+├── install.ps1      Installer for one, several or all agents.
+└── skills-lock.json Source commit for each skill fetched from another repository.
 ```
 
-För Codex: kopiera innehållet i `.claude/skills` till `.agents/skills` i projektet.
-För pstack kopierar du också `.claude/docs` till `.agents/docs` och `.claude/README.md` till `.agents/README.md`, annars blir skillsens länkar trasiga.
-Subagenterna i `.claude/agents` fungerar bara i Claude Code.
+Each agent folder holds a `target.psd1` file, which tells the installer where the agent expects its files, and a `README.md` with agent-specific notes.
 
-## Personliga instruktioner
+## Skills
 
-[`.claude/personal-instructions.md`](.claude/personal-instructions.md) innehåller mina egna regler för kod som AI skriver.
+### pstack (main skill set)
 
-Det är en vanlig instruktionsfil, ingen skill. Den har därför inget `/`-kommando, och agenten väljer inte själv
-om den ska läsas. Den läses bara via en rad i projektets instruktionsfil. Den raden lägger du till en gång per projekt.
+From [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack). Start with `/poteto-mode`. It matches the task to one of 22 playbooks, such as bug fix, feature, refactoring or opening a pull request, and calls the other pstack skills as the steps need them.
 
-### Claude Code
+| Skill | What it does |
+|---|---|
+| [poteto-mode](skills/poteto-mode) | **The main skill.** Picks a playbook, opens a to-do list and runs the rest of pstack. Invoked only with `/poteto-mode`. |
+| [poteto-help](skills/poteto-help) | Helps pick the right pstack skill, playbook or principle. |
+| [setup-pstack](skills/setup-pstack) | Optional. Chooses which model pstack uses for each role. |
+| [architect](skills/architect) | Sketches types, signatures and modules before code is written. |
+| [arena](skills/arena) | Runs several candidates on the same task and keeps the strongest result. |
+| [swarm](skills/swarm) | Fans out parallel workers and merges their results into one report. |
+| [interrogate](skills/interrogate) | Adversarial, multi-model review of code or a pull request. |
+| [blast-radius](skills/blast-radius) | Finds what a change could break outside the diff. |
+| [correct](skills/correct) | Finds mistakes agents keep repeating in a repository and makes them impossible. |
+| [how](skills/how) | Explains how a piece of code works before you change it. |
+| [why](skills/why) | Explains why code works the way it does: rationale, regressions, history. |
+| [teach](skills/teach) | Explains a body of work so a person actually understands it. |
+| [bro](skills/bro) | Restates the last reply in plain language. |
+| [in-your-own-words](skills/in-your-own-words) | Restates what the agent believes your goal is. |
+| [ketchup](skills/ketchup) | Catches you up on what happened since your last message. |
+| [ketchup-video](skills/ketchup-video) | Same as `ketchup`, as a short subtitled video. |
+| [sharpen](skills/sharpen) | Makes a task deeper, not bigger, and rewrites the prompt. |
+| [reframe](skills/reframe) | Teaches the expert vocabulary for what you are building. |
+| [figure-it-out](skills/figure-it-out) | Designs a playbook for a large or unusual task. |
+| [no-comments](skills/no-comments) | Runs the Comment Sicko reviewer and removes unnecessary comments. |
+| [unslop](skills/unslop) | Removes typical AI phrasing from text. |
+| [technical-writing](skills/technical-writing) | A layered standard for technical documentation. |
+| [tdd](skills/tdd) | Test-driven development, when you ask for it. |
+| [typescript-best-practices](skills/typescript-best-practices) | TypeScript rules for `.ts` and `.tsx` files. |
+| [benchmark-checklist](skills/benchmark-checklist) | Checks that a performance measurement is sound. |
+| [create-verification-skill](skills/create-verification-skill) | Generates a skill that tests your app the way a user would. |
+| [maintain-verification-skill](skills/maintain-verification-skill) | Keeps that verification skill in line with the code. |
+| [create-formal-verification-skill](skills/create-formal-verification-skill) | Generates formal verification where bugs cost the most. |
+| [maintain-formal-verification-skill](skills/maintain-formal-verification-skill) | Keeps formal verification in line with the code. |
+| [statechart](skills/statechart) | Checks a TLA+ state model and draws it. |
+| [make-bot-ui](skills/make-bot-ui) | Builds user interfaces for bots. |
+| [show-me-your-work](skills/show-me-your-work) | Keeps a decision log for long or unattended runs. |
+| [recall](skills/recall) | Rebuilds recent working context from chat history. |
+| [reflect](skills/reflect) | Turns lessons from a chat into edits to existing skills. |
+| [automate-me](skills/automate-me) | Builds your own `<name>-mode` skill from how you work. |
+| `principle-*` (24 skills) | One engineering principle each, such as `principle-fix-root-causes`. `poteto-mode` reads them itself. |
 
-1. Kopiera filen till projektets `.claude`-mapp. Den följer också med om du kopierar hela `.claude`-mappen:
+Notes:
+
+- pstack is built for Cursor. Steps that need Cursor-only features, such as Bugbot or Automations, are skipped with a short note in other agents.
+- Here pstack is installed as ordinary skills, not as a plugin, so the command is `/poteto-mode`, not `/pstack:poteto-mode`.
+- `/setup-pstack` is optional. Without it, pstack uses its default models. If you run it, it writes a global file: `~/.claude/rules/pstack-models.md`.
+- Some scripts in `poteto-mode` and `statechart` are TypeScript and run with [Bun](https://bun.sh) when a step needs them.
+- The full pstack README is in [docs/pstack-README.md](docs/pstack-README.md), and the guide starts at [docs/guide](docs/guide/README.md).
+
+### ponytail
+
+From [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail).
+
+| Skill | What it does |
+|---|---|
+| [ponytail](skills/ponytail) | "Lazy senior developer" mode: the smallest change that fully solves the task. |
+| [ponytail-audit](skills/ponytail-audit) | Quality audit of a whole repository. |
+| [ponytail-review](skills/ponytail-review) | Quality review of a single change or pull request. |
+| [ponytail-debt](skills/ponytail-debt) | Lists every `shortcut:` comment as technical debt. |
+| [ponytail-gain](skills/ponytail-gain) | Shows ponytail's measured savings. |
+| [ponytail-help](skills/ponytail-help) | Quick reference for ponytail. |
+
+### mattpocock
+
+From [mattpocock/skills](https://github.com/mattpocock/skills).
+
+| Skill | What it does |
+|---|---|
+| [grilling](skills/grilling) | Stress-tests a plan, decision or idea through relentless questions. |
+| [grill-with-docs](skills/grill-with-docs) | Same interview, and writes ADRs and a glossary along the way. |
+| [grill-me](skills/grill-me) | Shortcut: `/grill-me` starts `grilling`. |
+| [domain-modeling](skills/domain-modeling) | Builds the domain model: `GLOSSARY.md` and ADRs. |
+
+### ui-ux-pro-max
+
+From [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill).
+
+| Skill | What it does |
+|---|---|
+| [ui-ux-pro-max](skills/ui-ux-pro-max) | Searchable database of styles, colors, fonts and UX rules for interfaces. |
+
+Requires Python 3. Its script paths use `${CLAUDE_SKILL_DIR}`, which only Claude Code fills in. In other agents the skill still reads, but the agent may need to locate the scripts itself.
+
+## Personal instructions
+
+[`instructions/personal-instructions.md`](instructions/personal-instructions.md) holds my rules for AI-written code: ask when unsure, no comments, one feature per folder, a lint rule for every fix, never push to `main`, test before every commit, an independent review, and a plain-Swedish summary at the end.
+
+They are instructions, not a skill, so they have no slash command. The installer places them where each agent loads them at the start of every session (see [What gets installed](#what-gets-installed)).
+
+## Maintaining this repository
+
+**Edit a skill:** change it in `skills/`, then rerun the installer in each project.
+
+**Add a skill:** create `skills/<name>/SKILL.md`, with `name` and `description` in the frontmatter. Use real files, not links: links turn into empty folders when copied.
+
+**Add an agent:**
+
+1. Create a folder named after the agent, with a `target.psd1` like the existing ones:
 
    ```powershell
-   Copy-Item -Force .claude\personal-instructions.md C:\sökväg\till\projektet\.claude\
+   @{
+       DisplayName      = 'New Agent'
+       Folder           = '.newagent'
+       InstructionsPath = 'rules/personal-instructions.md'
+   }
    ```
 
-2. Lägg till den här raden i `CLAUDE.md` i projektets rot. Filen skapas om den inte finns:
+   Optional keys: `InstructionsHeader` (text placed before the instructions, as Cursor needs) and `AgentsMdLine` (a line added to the project's `AGENTS.md`, as Codex needs).
 
-   ```powershell
-   Add-Content C:\sökväg\till\projektet\CLAUDE.md "@.claude/personal-instructions.md"
-   ```
+2. Add the agent's name to `ValidateSet` and `$AllAgents` in `install.ps1`.
 
-   Claude Code läser då in reglerna i början av varje session.
+## Sources and licenses
 
-### Codex
+All third-party skills are MIT licensed. Each source's license is kept in `skills/` as `LICENSE-<source>`.
 
-1. Kopiera filen på samma sätt som för Claude Code (steg 1 ovan).
+| Source | Skills | License file |
+|---|---|---|
+| [cursor/plugins](https://github.com/cursor/plugins) (pstack 0.15.48, commit `b7b93c3`) | pstack, subagents, docs | `LICENSE-pstack` |
+| [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | ponytail | `LICENSE-ponytail` |
+| [mattpocock/skills](https://github.com/mattpocock/skills) | grilling, grill-with-docs, domain-modeling | `LICENSE-mattpocock` |
+| [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | ui-ux-pro-max | `LICENSE-ui-ux-pro-max` |
 
-2. Lägg till den här raden i `AGENTS.md` i projektets rot:
+`skills-lock.json` records the source commit for the ponytail, mattpocock and ui-ux-pro-max skills.
 
-   ```powershell
-   Add-Content C:\sökväg\till\projektet\AGENTS.md "Always read and follow .claude/personal-instructions.md before any coding task."
-   ```
+Local changes to third-party files:
 
-   Codex kan inte importera andra filer med `@`, så raden säger i stället åt agenten att läsa filen.
-
-## Regler, så att det alltid fungerar
-
-- Mappen måste heta `.claude` och ligga i projektets rot (inte i t.ex. `Skills.md/`).
-- Varje skill ligger direkt i `.claude/skills/<namn>/SKILL.md`, utan undergrupper.
-- Kopiera hela `.claude`, inte bara `skills`. pstack behöver även `.claude/agents`, `.claude/docs` och `.claude/README.md`.
-- Lägg in riktiga filer, inga länkar. Länkar blir tomma mappar när de kopieras.
-
-`skills-lock.json` anger vilken commit i originalrepot varje hämtad skill kommer från.
+- pstack: the links in `docs/pstack-README.md` and one link in `skills/poteto-help/SKILL.md` were adjusted for this layout.
+- ui-ux-pro-max: script paths use `${CLAUDE_SKILL_DIR}`, and the source's test files are not included.

@@ -1,26 +1,12 @@
 {
   "version": 2,
   "skills": {
-    "brainstorming": {
-      "source": "obra/superpowers",
-      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
-      "sourceType": "github",
-      "skillPath": "skills/brainstorming/SKILL.md",
-      "computedHash": "a7424777b7f81e3eb9b4556d29fe233553736d8255780d3e1feea190fef61fef"
-    },
     "domain-modeling": {
       "source": "mattpocock/skills",
       "commit": "abeeaf95660ba9e8b7c753eb38f441ca707a8823",
       "sourceType": "github",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
       "computedHash": "b78689833404148c769077355e12dbe5ad996a158a1e21e58ddf169e439d9d8c"
-    },
-    "executing-plans": {
-      "source": "obra/superpowers",
-      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
-      "sourceType": "github",
-      "skillPath": "skills/executing-plans/SKILL.md",
-      "computedHash": "58b364f6e3f64602c7cfd0b34ceaad9de95d41fe7e4b46b274843ba19fc01ccc"
     },
     "grill-with-docs": {
       "source": "mattpocock/skills",
@@ -78,32 +64,11 @@
       "skillPath": "skills/ponytail-review/SKILL.md",
       "computedHash": "fe7b781db99ce79d931cdc798b3fbccd84b82538de4a3fc5f6d9d466946d1458"
     },
-    "systematic-debugging": {
-      "source": "obra/superpowers",
-      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
-      "sourceType": "github",
-      "skillPath": "skills/systematic-debugging/SKILL.md",
-      "computedHash": "79ff0583175346e39431b0dc713b223edd1bd7a7ea2b6c8b78b2fb9a3fed6782"
-    },
     "ui-ux-pro-max": {
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "commit": "8db36338810d0942567b97ce439affd1619fcf31",
       "sourceType": "github",
       "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md"
-    },
-    "using-git-worktrees": {
-      "source": "obra/superpowers",
-      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
-      "sourceType": "github",
-      "skillPath": "skills/using-git-worktrees/SKILL.md",
-      "computedHash": "b69324cb5e5ba5b846fc2ae2811616008dc6f19858245100e472713190d4c9e4"
-    },
-    "writing-plans": {
-      "source": "obra/superpowers",
-      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
-      "sourceType": "github",
-      "skillPath": "skills/writing-plans/SKILL.md",
-      "computedHash": "ef082ddb5354d736059397133b3682e8a0c85c57906affe47c9da354cbb7c91e"
     }
   }
 }
