@@ -103,12 +103,6 @@ Kräver Python 3. Sökvägarna i `SKILL.md` är ändrade till `${CLAUDE_SKILL_DI
 |---|---|
 | [ui-ux-pro-max](.claude/skills/ui-ux-pro-max) | Sökbar databas med stilar, färger, typsnitt och UX-regler för gränssnitt |
 
-### Egna
-
-| Skill | Beskrivning |
-|---|---|
-| [personal-instructions](.claude/skills/personal-instructions) | Mina personliga regler för kod som AI skriver (se [Personliga instruktioner](#personliga-instruktioner)) |
-
 ## Installera
 
 Kopiera hela `.claude`-mappen till roten av ditt projekt och starta en ny session i Claude Code.
@@ -131,40 +125,35 @@ Subagenterna i `.claude/agents` fungerar bara i Claude Code.
 
 ## Personliga instruktioner
 
-`personal-instructions` innehåller mina egna regler för kod som AI skriver.
+[`.claude/personal-instructions.md`](.claude/personal-instructions.md) innehåller mina egna regler för kod som AI skriver.
 
-**Det räcker att lägga mappen i projektet.** Agenten hittar skillen själv och använder den vid kodarbete.
-En skill laddas dock bara när agenten själv bedömer att den passar. Vill du vara säker på att reglerna
-alltid gäller lägger du till en rad i projektets instruktionsfil (steg 2 nedan).
+Det är en vanlig instruktionsfil, ingen skill. Den har därför inget `/`-kommando, och agenten väljer inte själv
+om den ska läsas. Den läses bara via en rad i projektets instruktionsfil. Den raden lägger du till en gång per projekt.
 
 ### Claude Code
 
-1. Kopiera mappen till projektet:
+1. Kopiera filen till projektets `.claude`-mapp. Den följer också med om du kopierar hela `.claude`-mappen:
 
    ```powershell
-   Copy-Item -Recurse -Force .claude\skills\personal-instructions C:\sökväg\till\projektet\.claude\skills\
+   Copy-Item -Force .claude\personal-instructions.md C:\sökväg\till\projektet\.claude\
    ```
 
 2. Lägg till den här raden i `CLAUDE.md` i projektets rot. Filen skapas om den inte finns:
 
    ```powershell
-   Add-Content C:\sökväg\till\projektet\CLAUDE.md "@.claude/skills/personal-instructions/SKILL.md"
+   Add-Content C:\sökväg\till\projektet\CLAUDE.md "@.claude/personal-instructions.md"
    ```
 
    Claude Code läser då in reglerna i början av varje session.
 
 ### Codex
 
-1. Kopiera mappen till `.agents\skills` i projektet:
-
-   ```powershell
-   Copy-Item -Recurse -Force .claude\skills\personal-instructions C:\sökväg\till\projektet\.agents\skills\
-   ```
+1. Kopiera filen på samma sätt som för Claude Code (steg 1 ovan).
 
 2. Lägg till den här raden i `AGENTS.md` i projektets rot:
 
    ```powershell
-   Add-Content C:\sökväg\till\projektet\AGENTS.md "Always read and follow .agents/skills/personal-instructions/SKILL.md before any coding task."
+   Add-Content C:\sökväg\till\projektet\AGENTS.md "Always read and follow .claude/personal-instructions.md before any coding task."
    ```
 
    Codex kan inte importera andra filer med `@`, så raden säger i stället åt agenten att läsa filen.
