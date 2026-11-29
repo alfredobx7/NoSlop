@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 590 278" preserveAspectRatio="xMidYMid meet" role="img" aria-label="NoSlop">
+<defs>
+<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="590" y2="0">
+<stop offset="0" stop-color="#00F5D4"/><stop offset="0.35" stop-color="#00BBF9"/><stop offset="0.65" stop-color="#9B5DE5"/><stop offset="1" stop-color="#F15BB5"/>
+<animateTransform attributeName="gradientTransform" type="translate" values="0 0;120 0;0 0" dur="6s" repeatCount="indefinite"/>
+</linearGradient>
+<linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00F5D4"/><stop offset="1" stop-color="#F15BB5"/></linearGradient>
+<filter id="glow" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect x="2" y="2" width="586" height="274" rx="22" fill="#0D1117" stroke="url(#edge)" stroke-width="3"/>
+<path fill="url(#ink)" filter="url(#glow)" d="M60 50h30v18h-30zM130 50h20v18h-20zM250 50h70v18h-70zM330 50h20v18h-20zM60 70h40v18h-40zM130 70h20v18h-20zM250 70h20v18h-20zM330 70h20v18h-20zM60 90h20v18h-20zM90 90h20v18h-20zM130 90h20v18h-20zM170 90h60v18h-60zM250 90h20v18h-20zM330 90h20v18h-20zM370 90h60v18h-60zM450 90h60v18h-60zM60 110h20v18h-20zM100 110h20v18h-20zM130 110h20v18h-20zM160 110h20v18h-20zM220 110h20v18h-20zM250 110h70v18h-70zM330 110h20v18h-20zM360 110h20v18h-20zM420 110h20v18h-20zM450 110h20v18h-20zM500 110h20v18h-20zM60 130h20v18h-20zM110 130h40v18h-40zM160 130h20v18h-20zM220 130h20v18h-20zM300 130h20v18h-20zM330 130h20v18h-20zM360 130h20v18h-20zM420 130h20v18h-20zM450 130h20v18h-20zM500 130h20v18h-20zM60 150h20v18h-20zM120 150h30v18h-30zM160 150h20v18h-20zM220 150h20v18h-20zM300 150h20v18h-20zM330 150h20v18h-20zM360 150h20v18h-20zM420 150h20v18h-20zM450 150h20v18h-20zM500 150h20v18h-20zM60 170h20v18h-20zM130 170h20v18h-20zM170 170h60v18h-60zM250 170h70v18h-70zM330 170h20v18h-20zM370 170h60v18h-60zM450 170h60v18h-60zM450 190h20v18h-20zM450 210h20v18h-20z"/>
+</svg>
