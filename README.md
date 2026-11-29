@@ -1,12 +1,6 @@
 <p align="center">
-  <img src="noslop.svg" alt="NoSlop" width="100%">
+  <img src="NoSlop.svg" alt="NoSlop" width="100%">
 </p>
-
-# NoSlop
-
-
-
-
 
 
 
