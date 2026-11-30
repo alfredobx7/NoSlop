@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = $PSScriptRoot
-$AllAgents = @('claude', 'codex', 'cursor', 'grok')
+$AllAgents = @('claude', 'codex', 'cursor', 'grok', 'opencode')
 $Utf8WithoutBom = New-Object System.Text.UTF8Encoding $false
 
 function Copy-FolderContents {
@@ -47,6 +47,65 @@ function Add-LineIfMissing {
     return $true
 }
 
+function Convert-ToOpenCodeSubagent {
+    param([string] $Text, [string] $FileName)
+    $normalized = $Text -replace "`r`n", "`n"
+    $parts = [regex]::Match($normalized, '\A---\n(?<header>.*?)\n---(\n(?<body>.*))?\z', 'Singleline')
+    $description = [regex]::Match($parts.Groups['header'].Value, '(?m)^description:[ \t]+[^\s>|].*$').Value
+    if (-not $parts.Success -or -not $description) {
+        throw "Subagent $FileName needs a frontmatter block with a one-line description. Nothing was installed for this agent."
+    }
+    return "---`n$description`nmode: subagent`n---`n" + $parts.Groups['body'].Value
+}
+
+function Get-OpenCodeSubagents {
+    param([string] $Source)
+    $converted = @{}
+    Get-ChildItem -LiteralPath $Source -Filter '*.md' -File | ForEach-Object {
+        $converted[$_.Name] = Convert-ToOpenCodeSubagent -Text ([System.IO.File]::ReadAllText($_.FullName)) -FileName $_.Name
+    }
+    return $converted
+}
+
+function Write-Subagents {
+    param([hashtable] $Subagents, [string] $Destination)
+    foreach ($fileName in $Subagents.Keys) {
+        Write-TextFile -Path (Join-Path $Destination $fileName) -Text $Subagents[$fileName]
+    }
+}
+
+function Get-InstructionsListing {
+    param([string] $ConfigPath, [string] $InstructionsReference)
+    try {
+        $config = [System.IO.File]::ReadAllText($ConfigPath) | ConvertFrom-Json
+    }
+    catch {
+        return 'unreadable'
+    }
+    if (@($config.instructions) -contains $InstructionsReference) { return 'listed' }
+    return 'missing'
+}
+
+function Register-InstructionsInConfig {
+    param([string] $AgentRoot, [string[]] $ConfigFiles, [string] $InstructionsReference)
+    $existingConfig = $ConfigFiles | ForEach-Object { Join-Path $AgentRoot $_ } |
+        Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $existingConfig) {
+        $config = "{`n  `"`$schema`": `"https://opencode.ai/config.json`",`n  `"instructions`": [`"$InstructionsReference`"]`n}`n"
+        Write-TextFile -Path (Join-Path $AgentRoot $ConfigFiles[0]) -Text $config
+        return ", $($ConfigFiles[0]) created"
+    }
+    $configName = Split-Path -Leaf $existingConfig
+    $listing = Get-InstructionsListing -ConfigPath $existingConfig -InstructionsReference $InstructionsReference
+    if ($listing -eq 'listed') {
+        return ", $configName already up to date"
+    }
+    if ($listing -eq 'unreadable') {
+        return ", $configName NOT changed and could not be read (comments?): check that its `"instructions`" list has `"$InstructionsReference`""
+    }
+    return ", $configName NOT changed: add `"$InstructionsReference`" to its `"instructions`" list yourself"
+}
+
 function Resolve-AgentNames {
     param([string[]] $Requested)
     $names = $Requested -split ',' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ }
@@ -63,10 +122,21 @@ function Install-Agent {
 
     $target = Import-PowerShellDataFile -Path (Join-Path $RepoRoot "$Name/target.psd1")
     $agentRoot = Join-Path $ProjectRoot $target.Folder
+    $subagentSource = Join-Path $RepoRoot 'agents'
+    $subagentDestination = Join-Path $agentRoot 'agents'
+    $openCodeSubagents = $null
+    if ($target.SubagentFormat -eq 'opencode') {
+        $openCodeSubagents = Get-OpenCodeSubagents -Source $subagentSource
+    }
 
     Copy-FolderContents -Source (Join-Path $RepoRoot 'skills') -Destination (Join-Path $agentRoot 'skills')
     Copy-FolderContents -Source (Join-Path $RepoRoot 'docs') -Destination (Join-Path $agentRoot 'docs')
-    Copy-FolderContents -Source (Join-Path $RepoRoot 'agents') -Destination (Join-Path $agentRoot 'agents')
+    if ($null -ne $openCodeSubagents) {
+        Write-Subagents -Subagents $openCodeSubagents -Destination $subagentDestination
+    }
+    else {
+        Copy-FolderContents -Source $subagentSource -Destination $subagentDestination
+    }
 
     $instructions = [System.IO.File]::ReadAllText((Join-Path $RepoRoot 'instructions/personal-instructions.md'))
     Write-TextFile -Path (Join-Path $agentRoot $target.InstructionsPath) -Text ($target.InstructionsHeader + $instructions)
@@ -77,7 +147,13 @@ function Install-Agent {
         $agentsMdNote = if ($added) { ', AGENTS.md updated' } else { ', AGENTS.md already up to date' }
     }
 
-    Write-Host ("{0,-12} -> {1}{2}" -f $target.DisplayName, $agentRoot, $agentsMdNote)
+    $configNote = ''
+    if ($target.ConfigFiles) {
+        $configNote = Register-InstructionsInConfig -AgentRoot $agentRoot -ConfigFiles $target.ConfigFiles `
+            -InstructionsReference "$($target.Folder)/$($target.InstructionsPath)"
+    }
+
+    Write-Host ("{0,-12} -> {1}{2}{3}" -f $target.DisplayName, $agentRoot, $agentsMdNote, $configNote)
 }
 
 $selectedAgents = Resolve-AgentNames -Requested $Agent
