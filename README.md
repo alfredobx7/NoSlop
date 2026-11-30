@@ -34,10 +34,10 @@ The main skill is **`/poteto-mode`** from [pstack](#pstack-main-skill-set). Star
    git clone https://github.com/barrettaalfredo-hue/Skills.git
    ```
 
-2. From the repository root, install everything into your project:
+2. Open a terminal in your project folder and install everything there. Replace `C:\path\to\Skills` with the folder where you cloned this repository, for example `C:\Users\<you>\Documents\GitHub\Skills`:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent all -Project C:\path\to\your\project
+   powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent all
    ```
 
 3. Start a new agent session in the project and type `/poteto-mode` followed by your task.
@@ -46,22 +46,24 @@ The main skill is **`/poteto-mode`** from [pstack](#pstack-main-skill-set). Star
 
 ## Install commands
 
-Run each command from the root of this repository. Replace `C:\path\to\your\project` with your project folder.
+Run each command from your project folder: the installer installs into the folder the terminal is in. Replace `C:\path\to\Skills` with the folder where you cloned this repository.
 
 | Agent | Command |
 |---|---|
-| All four | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent all -Project C:\path\to\your\project` |
-| Claude Code | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent claude -Project C:\path\to\your\project` |
-| Codex | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent codex -Project C:\path\to\your\project` |
-| Cursor | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent cursor -Project C:\path\to\your\project` |
-| Grok | `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent grok -Project C:\path\to\your\project` |
+| All four | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent all` |
+| Claude Code | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent claude` |
+| Codex | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent codex` |
+| Cursor | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent cursor` |
+| Grok | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent grok` |
+
+To install into another folder without going there first, add `-Project C:\path\to\your\project`. The installer refuses to install into the Skills repository itself.
 
 To install for more than one agent, separate the names with commas: `-Agent claude,cursor`.
 
-On macOS or Linux, install [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) and run:
+On macOS or Linux, install [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) and run from your project folder:
 
 ```bash
-pwsh ./install.ps1 -Agent all -Project ~/path/to/your/project
+pwsh ~/path/to/Skills/install.ps1 -Agent all
 ```
 
 ## What gets installed
@@ -87,7 +89,7 @@ The skills, subagents and docs must stay together, because the pstack skills lin
 ## Updating a project
 
 1. Pull the latest changes in this repository: **Pull origin** in GitHub Desktop, or `git pull`.
-2. Run the same install command again.
+2. Run the same install command again from your project folder.
 
 A project never updates by itself, because the installer copies files. Running it again overwrites files that have the same name. It never deletes anything, so a skill that was removed from this repository stays in the project until you delete its folder yourself.
 

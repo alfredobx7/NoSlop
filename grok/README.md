@@ -2,10 +2,10 @@
 
 ## Install
 
-From the repository root:
+From your project folder, with `C:\path\to\Skills` replaced by the folder where you cloned this repository:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Agent grok -Project C:\path\to\your\project
+powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent grok
 ```
 
 ## What goes where
