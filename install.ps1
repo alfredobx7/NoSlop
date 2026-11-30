@@ -3,8 +3,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string[]] $Agent,
 
-    [Parameter(Mandatory = $true)]
-    [string] $Project
+    [string] $Project = (Get-Location).Path
 )
 
 $ErrorActionPreference = 'Stop'
@@ -156,12 +155,36 @@ function Install-Agent {
     Write-Host ("{0,-12} -> {1}{2}{3}" -f $target.DisplayName, $agentRoot, $agentsMdNote, $configNote)
 }
 
+function Test-IsSkillsRepository {
+    param([string] $Folder)
+    $markers = @('install.ps1', 'skills-lock.json', 'instructions/personal-instructions.md')
+    $missing = $markers | Where-Object { -not (Test-Path -LiteralPath (Join-Path $Folder $_)) }
+    return -not $missing
+}
+
+function Assert-InstallableFolder {
+    param([string] $Folder)
+    $target = Get-Item -LiteralPath $Folder
+    if ($target.PSProvider.Name -ne 'FileSystem') {
+        throw "The target $Folder is not a folder on disk. Go to your project folder first, or name it with -Project."
+    }
+    $current = $target
+    while ($current) {
+        if (Test-IsSkillsRepository -Folder $current.FullName) {
+            throw "The target folder $($target.FullName) is inside the Skills repository ($($current.FullName)). Go to your project folder first, or name it with -Project."
+        }
+        $current = $current.Parent
+    }
+}
+
 $selectedAgents = Resolve-AgentNames -Requested $Agent
 $projectPath = $Project.Trim().TrimEnd('"')
 if (-not (Test-Path -LiteralPath $projectPath -PathType Container)) {
     throw "Project folder not found: $projectPath"
 }
-$projectRoot = (Resolve-Path -LiteralPath $projectPath).Path
+$projectRoot = (Resolve-Path -LiteralPath $projectPath).ProviderPath
+Assert-InstallableFolder -Folder $projectRoot
+Write-Host "Installing into $projectRoot"
 
 foreach ($name in $selectedAgents) {
     Install-Agent -Name $name -ProjectRoot $projectRoot
