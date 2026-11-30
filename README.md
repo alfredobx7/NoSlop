@@ -8,7 +8,7 @@
 
 # Skills
 
-A curated collection of agent skills and personal coding instructions for **Claude Code**, **Codex**, **Cursor** and **Grok**.
+A curated collection of agent skills and personal coding instructions for **Claude Code**, **Codex**, **Cursor**, **Grok** and **OpenCode**.
 
 Every skill uses the open `SKILL.md` format, so the repository keeps a single copy of each one. A small installer puts the skills, the supporting files and the personal instructions in the right place for each agent.
 
@@ -50,11 +50,12 @@ Run each command from your project folder: the installer installs into the folde
 
 | Agent | Command |
 |---|---|
-| All four | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent all` |
+| All five | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent all` |
 | Claude Code | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent claude` |
 | Codex | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent codex` |
 | Cursor | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent cursor` |
 | Grok | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent grok` |
+| OpenCode | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent opencode` |
 
 To install into another folder without going there first, add `-Project C:\path\to\your\project`. The installer refuses to install into the Skills repository itself.
 
@@ -76,6 +77,7 @@ Each agent gets its own folder in the project root. The installer copies the sam
 | Codex | `.agents/` | `.agents/skills/` | `.agents/personal-instructions.md` | Through a line the installer adds to `AGENTS.md` |
 | Cursor | `.cursor/` | `.cursor/skills/` | `.cursor/rules/personal-instructions.mdc` | As an always-applied rule |
 | Grok | `.grok/` | `.grok/skills/` | `.grok/rules/personal-instructions.md` | Automatically, every session |
+| OpenCode | `.opencode/` | `.opencode/skills/` | `.opencode/personal-instructions.md` | Automatically, through `.opencode/opencode.json` |
 
 Each agent folder also gets:
 
@@ -84,7 +86,7 @@ Each agent folder also gets:
 
 The skills, subagents and docs must stay together, because the pstack skills link to each other through relative paths.
 
-**Using several agents in one project.** Cursor and Grok also read Claude Code's `.claude/` folder. If you install for Claude Code and for Cursor or Grok in the same project, those agents may list each skill twice. Install only for the agents you actually use in that project.
+**Using several agents in one project.** Cursor and Grok also read Claude Code's `.claude/` folder, and OpenCode reads both `.claude/skills/` and Codex's `.agents/skills/`. If you install for several of them in the same project, an agent may list each skill twice, and OpenCode may load the personal instructions twice through the Codex line in `AGENTS.md`. Install only for the agents you actually use in that project.
 
 ## Updating a project
 
@@ -105,6 +107,7 @@ Skills/
 ├── codex/           Codex install target and notes.
 ├── cursor/          Cursor install target and notes.
 ├── grok/            Grok install target and notes.
+├── opencode/        OpenCode install target and notes.
 ├── install.ps1      Installer for one, several or all agents.
 └── skills-lock.json Source commit for each skill fetched from another repository.
 ```
@@ -222,9 +225,9 @@ They are instructions, not a skill, so they have no slash command. The installer
    }
    ```
 
-   Optional keys: `InstructionsHeader` (text placed before the instructions, as Cursor needs) and `AgentsMdLine` (a line added to the project's `AGENTS.md`, as Codex needs).
+   Optional keys: `InstructionsHeader` (text placed before the instructions, as Cursor needs), `AgentsMdLine` (a line added to the project's `AGENTS.md`, as Codex needs), `ConfigFiles` (config file names in the agent folder that list the instructions; the first one is created when none exists, as OpenCode needs) and `SubagentFormat` (`opencode` rewrites the subagent headers for OpenCode).
 
-2. Add the agent's name to `ValidateSet` and `$AllAgents` in `install.ps1`.
+2. Add the agent's name to `$AllAgents` in `install.ps1`.
 
 ## Sources and licenses
 
