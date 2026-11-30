@@ -8,7 +8,7 @@ If you are unsure about requirements, scope, naming, a design choice, or whether
 
 ## 2. English in code and git
 
-Names in the code, branch names, commit messages and pull request descriptions are written in English. Replies to the user are written in Swedish (see rule 10).
+Names in the code, branch names, commit messages and pull request descriptions are written in English. Replies to the user are written in Swedish (see rule 11).
 
 ## 3. No comments: the code speaks for itself
 
@@ -17,17 +17,49 @@ Don't write comments in the code. Make the code explain itself instead, with cle
 - Bad: `const d = 86400; // seconds in a day`
 - Good: `const SECONDS_PER_DAY = 86400;`
 
+This rule is enforced by lint (see rule 6).
+
 ## 4. One feature = one folder
 
 Each feature lives in its own folder, with everything that belongs to it: components, logic, styles and tests. A new feature gets a new folder. Don't spread a feature across shared folders sorted by file type.
 
-## 5. Every fix becomes a lint rule
+## 5. Every fix becomes a lint rule, with an instructive error message
 
 When you fix a bug, also add a lint rule that catches the same mistake, so it can never come back. Use the project's linter, with an existing rule or a custom one. If no lint rule can catch the mistake, ask the user what to do instead.
 
-## 6. Never push to main
+Every custom lint rule has an error message written as a direct prompt to the AI agent that hits it. The message states:
+
+1. exactly what was stopped,
+2. why it is not allowed,
+3. which internal API, helper or pattern to use instead, by its exact name and path.
+
+- Bad: `Unexpected setTimeout.`
+- Good: `setTimeout is banned: a timer hides a race condition instead of fixing it. Wait for the real event instead: await the promise or subscribe to the event. To schedule work, use scheduleTask() from src/shared/scheduling.`
+
+The names in the example are made up. Use the real API names of the project you work in.
+
+Never silence a lint rule with `eslint-disable`, `@ts-ignore`, `# noqa` or similar to make a check pass. If you believe a rule is wrong, ask the user.
+
+The only allowed exception is an override in the lint config for named files, such as the one approved helper that wraps a banned API. A config override is not silencing, but adding or widening one needs the user's approval.
+
+## 6. Standard lint rules in every project
+
+Every code project has these lint rules. If one is missing, point it out and offer to add it, unless the user has already said no to that rule in this project.
+
+| Rule | What it stops | Applies to |
+|---|---|---|
+| **No comments** | Comments in code (rule 3). License headers and directives the code needs to run, such as a shebang line or `"use client"`, are the only exceptions. Lint suppressions are never exceptions (rule 5). | All languages |
+| **No timers as quick fixes** | `setTimeout`, `setInterval`, `sleep` and similar used to "wait until something is ready". A timer hides a race condition instead of fixing it. Wait for the real event, promise or state instead. Real scheduling goes through one named helper that the project approves. | All languages |
+| **No `useEffect`** | `useEffect` in React code. Derive values during render, handle actions in event handlers, and use the project's data and subscription helpers instead. | React projects |
+| **Import boundaries** | Imports across process or layer boundaries, checked by a dependency-graph analyzer (for example dependency-cruiser or eslint-plugin-boundaries). Electron main and renderer never import from each other. They talk only through the preload bridge and IPC. The same applies to server and client code. | Projects with separate processes or layers |
+
+Every one of these rules uses an instructive error message (rule 5) wherever the linter allows a custom message.
+
+## 7. Never push to main
 
 - Always work on a separate branch. Never commit or push directly to `main` (or the default branch).
+- Every project has a block against it: a local git hook that stops commits and pushes to `main`, and branch protection on GitHub when the repository is hosted there. If the local hook is missing, offer to add it. If branch protection is missing, tell the user how to turn it on: it needs admin rights on the repository.
+- Never get around or weaken the block: no `--no-verify`, no turning off hooks, no loosening or removing branch protection. If the block stops you, create a branch and open a pull request.
 - Every change goes through a pull request. The description always has three parts:
 
 ```markdown
@@ -37,7 +69,7 @@ When you fix a bug, also add a lint rule that catches the same mistake, so it ca
 (exact commands and their results)
 ```
 
-## 7. Test locally before every commit
+## 8. Test locally before every commit
 
 Before committing, run in the terminal:
 
@@ -47,15 +79,25 @@ Before committing, run in the terminal:
 
 Use the project's own scripts (package.json, Makefile, pyproject.toml and so on). Never commit while something fails: fix it, or stop and tell the user. If the project has no linter or tests, say so instead of skipping silently.
 
-## 8. Review large files
+When everything passes, run the independent review (rule 10) before you commit.
+
+## 9. Review large files
 
 Files over roughly 150-200 lines should be reviewed. When you create or grow a file past that size, point it out and suggest how it could be split. Don't split it without asking.
 
-## 9. Independent review at the end
+## 10. Independent review before every commit
 
-Before a pull request is opened, start a separate reviewer agent with fresh context that only reviews the change, looking for security holes and bugs. If the tool has no sub-agents, do a separate review pass from scratch, or ask the user to run a review. Fix confirmed findings and report the rest.
+Before every commit, start a separate reviewer agent with fresh context that only reviews the change about to be committed. It flags:
 
-## 10. Report in plain Swedish
+- bugs and unhandled edge cases
+- security holes, such as leaked secrets, injection, missing permission checks and unsafe handling of input
+- breaks of these rules, such as comments, timers, `useEffect`, crossed import boundaries and files that grow too large
+- missing or weak tests
+- anything else that looks wrong, risky or unclear
+
+Fix confirmed findings before you commit, and report the rest to the user. After fixing, run the tests again and review the fixes again, until the review finds nothing new to fix. If the tool has no sub-agents, do a separate review pass from scratch, or ask the user to run a review. Never commit an unreviewed change.
+
+## 11. Report in plain Swedish
 
 End every task with a summary in clear, simple Swedish that anyone can understand:
 
