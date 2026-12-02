@@ -116,6 +116,14 @@ Each agent folder holds a `target.psd1` file, which tells the installer where th
 
 ## Skills
 
+### NoSlop (own skills)
+
+Written for this repository. They work together with pstack.
+
+| Skill | What it does |
+|---|---|
+| [noslop-setup](skills/noslop-setup) | Sets up the development environment in a new, empty project before any code is written: stack, git, runtimes, tests, lint, sandbox, security, issue tracker and Slack. Installs missing programs after you say yes, then hands over to `/poteto-mode`. |
+
 ### pstack (main skill set)
 
 From [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack). Start with `/poteto-mode`. It matches the task to one of 22 playbooks, such as bug fix, feature, refactoring or opening a pull request, and calls the other pstack skills as the steps need them.
