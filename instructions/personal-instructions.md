@@ -108,6 +108,18 @@ End every task with a summary in clear, simple Swedish that anyone can understan
 
 Avoid jargon. If a technical term is needed, explain it in a few words.
 
+## 12. Slack report for every pull request
+
+If the user wants updates in Slack, write a Slack report for every pull request you open. The user wants this when they have said so in chat, or when `docs/project.md` names a Slack channel for the project. If you are unsure, ask once.
+
+The report is under 150 words, not counting the link, in plain Swedish (rule 11) unless the user asks for another language, and answers:
+
+1. What was done, and why?
+2. Which decisions were taken?
+3. What does the user need to know? (risks, open questions, what is not done)
+
+End the report with a link to the pull request. Post it in the channel named in `docs/project.md`. If no channel is named, ask which one. Show the exact text and post it only after the user's yes in chat. Never put secrets, keys, customer data or full logs in the report. If the agent cannot reach Slack, give the user the text to post instead.
+
 ## Skills
 
 I want you to be using /poteto-mode as your main skill, when writing code, making PR:s or planning a new feature!
