@@ -38,15 +38,22 @@ Project dependencies, such as the test runner and linter plugins, are installed 
 
 ## 1. What are we building?
 
-Ask the user, one question at a time:
+Understand the idea before anything else. Never propose a tech stack until the user has confirmed the idea in this step.
 
-- What is the project? (web app, desktop app, CLI, API, script, …)
-- Who uses it, and where does it run?
-- Which tech stack? If the user has no preference, propose one with a one-line reason.
+1. Ask the user to describe the idea in their own words: what it should do, and which problem it solves for whom.
+2. Ask follow-up questions, one at a time, until you can answer all of these from what the user said. If the user does not know an answer or says it does not matter, record it as open in `docs/project.md` and move on:
+   - What the first version does: its main features, and what is left for later.
+   - Who uses it: only the user, an internal team, or the public.
+   - Where it runs: web, desktop, phone, server, or as a script, on which operating systems, and whether it must work offline.
+   - What data it handles, and whether any of it is personal or sensitive.
+   - What it must connect to: other systems, accounts or APIs.
+   - Limits: budget, deadline, and languages or tools the user already knows or wants to learn.
+3. Restate the idea in a few plain sentences and ask whether it is right. If it is not, ask more questions and restate it again. After two corrections, list what is still unclear and ask whether to continue with the idea as it stands.
+4. Only then, if the user has not already named a tech stack, ask whether they have one in mind. If not, propose one, and tie each choice to something the user said (for example "Electron, because it must run offline on Windows"). Wait for a yes.
 
 Then show a short setup plan: the programs to check or install, the project dependencies, the lint rules, the security tools, and where the project will live (local only or on GitHub). Wait for a yes to the plan.
 
-Write the answers and the plan to `docs/project.md`. Every later step reads from it.
+Write the confirmed idea, the answers, the tech stack and the plan to `docs/project.md`. Every later step reads from it.
 
 ## 2. Operating system
 
@@ -90,7 +97,7 @@ Folder structure: one folder per feature (rule 4), each with its own tests, plus
 Create a safe place to run and try the code, separate from real data and real accounts:
 
 - `.env.example` with placeholder values only. Real secrets go in `.env`, which is in `.gitignore`.
-- Test data and test accounts only, never production.
+- Test data and test accounts only, never production. If step 1 found personal or sensitive data, use made-up test data that looks like it, and never copy real records into the project.
 - Agents work in their own git worktree or branch, which pstack already supports.
 
 ## 8. Security and bug-finding workflow
