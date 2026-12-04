@@ -70,6 +70,21 @@ Every one of these rules uses an instructive error message (rule 5) wherever the
 (exact commands and their results)
 ```
 
+If the change affects anything visual, such as layout, styles, components or text on screen, the description also has a fourth part with screenshots that compare before and after:
+
+```markdown
+## Before and after
+| What to look at | Before | After |
+|---|---|---|
+| (short caption) | (screenshot) | (screenshot) |
+```
+
+- Take the "before" screenshot from `main` (or the default branch), for example by running the app in a separate worktree of `main`, and the "after" screenshot from your branch. Use the same page, the same state and the same window size.
+- Add one row per changed screen or state. If the change affects small screens, add a phone-sized pair too.
+- Use test data only. Never show secrets, keys or real customer data in a screenshot.
+- Most agent tools cannot upload images to a pull request. Then open the pull request with placeholders in the table, such as `(before: home-desktop.png)`. Save the images outside the repository, or in a folder listed in `.gitignore`, and give the user the full path of each file to drag into the description.
+- If you cannot run the app or take screenshots, say so in this section. Never leave it out.
+
 ## 8. Test locally before every commit
 
 Before committing, run in the terminal:
