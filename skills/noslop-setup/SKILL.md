@@ -68,7 +68,7 @@ Detect the operating system and shell before choosing any tool or command: Windo
 ## 4. Runtimes, packages and package manager
 
 - Check that the stack's runtime is installed in a supported version (for example Node, Python). If it is missing or too old, install it after a yes.
-- Pick one package manager for the project and use only that one (for example npm or pnpm, uv or pip). Install it after a yes if it is missing.
+- Pick one package manager with a shared store and use only that one: pnpm for JavaScript and TypeScript, uv for Python. Features and fixes are built in separate git worktrees (rule 13), and a shared store lets each new worktree link its dependencies instead of downloading them again. Install it after a yes if it is missing. If the user wants another package manager, explain that every worktree will then download all dependencies again, and ask.
 - Pin the runtime version in the project (for example `.nvmrc`, `.python-version`).
 - Create the dependency file and a lock file. Add only what the setup needs: no feature libraries yet.
 
@@ -90,7 +90,7 @@ Folder structure: one folder per feature (rule 4), each with its own tests, plus
 - Install the test runner and add one passing smoke test, so the pipeline is proven from day one.
 - Set up the linter with the standard rules (rule 6), as agreed in the setup plan: no comments, no timers as quick fixes, no `useEffect` (React), import boundaries (for example Electron main and renderer). Every rule has an instructive error message (rule 5).
 - Add `docs/lint-rules.md`: every bug that is fixed becomes a new lint rule, listed here with the bug it prevents.
-- One command runs lint, tests and the build (for example `npm run check`). Run it and show that it passes.
+- One command runs lint, tests and the build (for example `pnpm run check`). Run it and show that it passes.
 
 ## 7. Sandbox
 
@@ -98,12 +98,14 @@ Create a safe place to run and try the code, separate from real data and real ac
 
 - `.env.example` with placeholder values only. Real secrets go in `.env`, which is in `.gitignore`.
 - Test data and test accounts only, never production. If step 1 found personal or sensitive data, use made-up test data that looks like it, and never copy real records into the project.
-- Agents work in their own git worktree or branch, which pstack already supports.
+- Every feature and fix gets its own git worktree (rule 13). Agree with the user where worktrees live: outside the project folder, or in a folder listed in `.gitignore`. Write the place to `docs/project.md`.
+- Prove it works: create a test worktree from the setup branch without checking the branch out twice (`git worktree add --detach <path> setup-dev-env`). Install the dependencies there offline (`pnpm install --offline` or `uv sync --offline`): if that succeeds, they came from the shared store, not the internet. Run the check command in it, then remove the test worktree.
+- Write the worktree steps to the README: how to create one, how to install dependencies in it, and that `.env` is copied from the main checkout and never committed.
 
 ## 8. Security and bug-finding workflow
 
 - Secret scanning before every commit, so keys and passwords never reach git. Install the scanner after a yes, and call it from the pre-commit hook in `.githooks/`. Git ignores `.git/hooks` once `core.hooksPath` is set, so a scanner that installs itself there would never run.
-- Dependency audit (for example `npm audit`, `pip-audit`), run in the check command. If the audit reports a problem in a dependency, show it and ask how to handle it, instead of blocking the setup.
+- Dependency audit (for example `pnpm audit`, `pip-audit`), run in the check command. If the audit reports a problem in a dependency, show it and ask how to handle it, instead of blocking the setup.
 - The independent review before every commit (rule 10).
 - If the project is on GitHub: offer to turn on Dependabot and code scanning, and do it only after a yes. Show the user how to turn on branch protection, which needs admin rights.
 

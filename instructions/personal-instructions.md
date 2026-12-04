@@ -58,6 +58,7 @@ Every one of these rules uses an instructive error message (rule 5) wherever the
 ## 7. Never push to main
 
 - Always work on a separate branch. Never commit or push directly to `main` (or the default branch).
+- Features and fixes are built in their own git worktree (rule 13).
 - Every project has a block against it: a local git hook that stops commits and pushes to `main`, and branch protection on GitHub when the repository is hosted there. If the local hook is missing, offer to add it. If branch protection is missing, tell the user how to turn it on: it needs admin rights on the repository.
 - Never get around or weaken the block: no `--no-verify`, no turning off hooks, no loosening or removing branch protection. If the block stops you, create a branch and open a pull request.
 - Every change goes through a pull request. The description always has three parts:
@@ -134,6 +135,18 @@ The report is under 150 words, not counting the link, in plain Swedish (rule 11)
 3. What does the user need to know? (risks, open questions, what is not done)
 
 End the report with a link to the pull request. Post it in the channel named in `docs/project.md`. If no channel is named, ask which one. Show the exact text and post it only after the user's yes in chat. Never put secrets, keys, customer data or full logs in the report. If the agent cannot reach Slack, give the user the text to post instead.
+
+## 13. Git worktrees
+
+When you implement a feature or a fix, work in a separate git worktree: one worktree and one branch per task. Fetch first, and create it from the latest `origin/main`, or from another branch when the pull request is meant to stack on it. Never build a feature or fix in the main checkout. Small changes that are not features or fixes, such as a typo in a README, can stay on a branch in the main checkout.
+
+Follow-up work on an open pull request, such as review findings or a failing check, goes in that pull request's existing worktree. Do not create a new one for it.
+
+- Put worktrees outside the project folder, or in a folder that is listed in `.gitignore`. A worktree inside the project must also be excluded from lint and tests, because linters such as ESLint do not read `.gitignore`.
+- Use a package manager with a shared store, so a new worktree links the dependencies it needs instead of downloading them again: for example pnpm for JavaScript and TypeScript, and uv for Python. Tools such as Cargo, Go and .NET already share a cache. If the project uses one without a shared store, such as npm or pip, point it out and offer to switch before you create worktrees.
+- Each worktree still runs its own install (for example `pnpm install` or `uv sync`), which is fast because files are linked from the store. Keep the project and the store on the same drive: otherwise files are copied instead of linked.
+- Copy `.env` from the main checkout into the new worktree if the project needs it. Never commit it.
+- When the pull request is merged, offer to remove the worktree. Ask first if it has uncommitted changes.
 
 ## Skills
 
