@@ -1,0 +1,6 @@
+{
+  "displayName": "Codex",
+  "folder": ".agents",
+  "instructionsPath": "personal-instructions.md",
+  "agentsMdLine": "Always read and follow .agents/personal-instructions.md before any coding task."
+}

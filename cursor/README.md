@@ -2,11 +2,13 @@
 
 ## Install
 
-From your project folder, with `C:\path\to\Skills` replaced by the folder where you cloned this repository:
+From your project folder:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent cursor
+```bash
+npx github:alfredobx7/NoSlop cursor
 ```
+
+This needs [Node.js](https://nodejs.org) 18.17 or later. Add `--with-instructions` to also install the [personal instructions](../instructions/personal-instructions.md).
 
 ## What goes where
 
@@ -15,7 +17,7 @@ powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent cu
 | Skills | `.cursor/skills/` | Listed in the `/` menu. The agent can also load a skill when the task matches its description. |
 | Subagents | `.cursor/agents/` | Available to pstack as subagent types, such as `poteto-agent`. |
 | Docs | `.cursor/docs/` | Read by the pstack skills through relative links. |
-| Personal instructions | `.cursor/rules/personal-instructions.mdc` | An always-applied rule (`alwaysApply: true`), included in every chat. |
+| Personal instructions (only with `--with-instructions`) | `.cursor/rules/personal-instructions.mdc` | An always-applied rule (`alwaysApply: true`), included in every chat. |
 
 ## Notes
 

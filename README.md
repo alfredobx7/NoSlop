@@ -2,117 +2,90 @@
   <img src="NoSlop.svg" alt="NoSlop" width="100%">
 </p>
 
+<p align="center">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/alfredobx7/NoSlop"></a>
+</p>
 
+# NoSlop
 
+Agent skills that make AI coding agents work like careful senior engineers instead of producing slop. One command installs them into your project for **Claude Code**, **Codex**, **Cursor**, **Grok** or **OpenCode**.
 
-
-# Skills
-
-A curated collection of agent skills and personal coding instructions for **Claude Code**, **Codex**, **Cursor**, **Grok** and **OpenCode**.
-
-Every skill uses the open `SKILL.md` format, so the repository keeps a single copy of each one. A small installer puts the skills, the supporting files and the personal instructions in the right place for each agent.
-
-The main skill is **`/poteto-mode`** from [pstack](#pstack-main-skill-set). Start every task that needs rigor with it.
+The heart of it is **`/poteto-mode`** from [pstack](#pstack-main-skill-set): it matches your task to a playbook (bug fix, feature, refactor, pull request and more), keeps a to-do list and pulls in the right principles and review skills as it goes.
 
 ## Contents
 
-- [Quick start](#quick-start)
-- [Install commands](#install-commands)
+- [Install](#install)
+- [First run](#first-run)
 - [What gets installed](#what-gets-installed)
-- [Updating a project](#updating-a-project)
-- [Repository layout](#repository-layout)
+- [Updating and removing](#updating-and-removing)
 - [Skills](#skills)
-- [Personal instructions](#personal-instructions)
-- [Maintaining this repository](#maintaining-this-repository)
+- [Personal instructions (optional)](#personal-instructions-optional)
+- [Contributing](#contributing)
 - [Sources and licenses](#sources-and-licenses)
 
-## Quick start
+## Install
 
-1. Clone the repository with GitHub Desktop, or run:
-
-   ```powershell
-   git clone https://github.com/barrettaalfredo-hue/Skills.git
-   ```
-
-2. Open a terminal in your project folder and install everything there. Replace `C:\path\to\Skills` with the folder where you cloned this repository, for example `C:\Users\<you>\Documents\GitHub\Skills`:
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent all
-   ```
-
-3. Start a new agent session in the project and type `/poteto-mode` followed by your task.
-
-`-ExecutionPolicy Bypass` applies only to this one run. It lets Windows run the installer without changing any system setting.
-
-## Install commands
-
-Run each command from your project folder: the installer installs into the folder the terminal is in. Replace `C:\path\to\Skills` with the folder where you cloned this repository.
+Open a terminal in your project folder and run the line for your agent. It needs [Node.js](https://nodejs.org) 18.17 or later and is the same command on Windows, macOS and Linux. The first time, npx asks "Ok to proceed?" before it downloads NoSlop: answer `y`.
 
 | Agent | Command |
 |---|---|
-| All five | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent all` |
-| Claude Code | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent claude` |
-| Codex | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent codex` |
-| Cursor | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent cursor` |
-| Grok | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent grok` |
-| OpenCode | `powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent opencode` |
+| Claude Code | `npx github:alfredobx7/NoSlop claude` |
+| Codex | `npx github:alfredobx7/NoSlop codex` |
+| Cursor | `npx github:alfredobx7/NoSlop cursor` |
+| Grok | `npx github:alfredobx7/NoSlop grok` |
+| OpenCode | `npx github:alfredobx7/NoSlop opencode` |
+| All five | `npx github:alfredobx7/NoSlop all` |
 
-To install into another folder without going there first, add `-Project C:\path\to\your\project`. The installer refuses to install into the Skills repository itself.
+Name several agents with spaces or commas, for example `npx github:alfredobx7/NoSlop claude cursor`.
 
-To install for more than one agent, separate the names with commas: `-Agent claude,cursor`.
+Options:
 
-On macOS or Linux, install [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) and run from your project folder:
+| Option | What it does |
+|---|---|
+| `--project <folder>` | Installs into that folder instead of the one the terminal is in. |
+| `--with-instructions` | Also installs the [personal instructions](#personal-instructions-optional), which the agent then loads every session. |
+| `--help` | Shows all options. |
 
-```bash
-pwsh ~/path/to/Skills/install.ps1 -Agent all
+The installer only writes inside the agent's own folder, such as `.claude/`. It changes nothing else in your project unless you add `--with-instructions`. It refuses to install into the NoSlop repository itself.
+
+## First run
+
+Start a new agent session in the project, then type `/poteto-mode` followed by your task:
+
+```text
+/poteto-mode Add a dark mode toggle to the settings page
 ```
+
+In OpenCode, skills are not slash commands. Start the prompt with "Use the poteto-mode skill:" instead.
+
+Not sure which skill fits? Ask `/poteto-help`.
 
 ## What gets installed
 
-Each agent gets its own folder in the project root. The installer copies the same skills, subagents and docs into every folder you choose.
+Each agent gets its own folder in the project root, with the same skills, subagents and docs.
 
-| Agent | Project folder | Skills | Personal instructions | How the instructions load |
-|---|---|---|---|---|
-| Claude Code | `.claude/` | `.claude/skills/` | `.claude/rules/personal-instructions.md` | Automatically, every session |
-| Codex | `.agents/` | `.agents/skills/` | `.agents/personal-instructions.md` | Through a line the installer adds to `AGENTS.md` |
-| Cursor | `.cursor/` | `.cursor/skills/` | `.cursor/rules/personal-instructions.mdc` | As an always-applied rule |
-| Grok | `.grok/` | `.grok/skills/` | `.grok/rules/personal-instructions.md` | Automatically, every session |
-| OpenCode | `.opencode/` | `.opencode/skills/` | `.opencode/personal-instructions.md` | Automatically, through `.opencode/opencode.json` |
+| Agent | Project folder | Skills | Personal instructions, with `--with-instructions` |
+|---|---|---|---|
+| Claude Code | `.claude/` | `.claude/skills/` | `.claude/rules/personal-instructions.md`, loaded every session |
+| Codex | `.agents/` | `.agents/skills/` | `.agents/personal-instructions.md`, loaded through a line added to `AGENTS.md` |
+| Cursor | `.cursor/` | `.cursor/skills/` | `.cursor/rules/personal-instructions.mdc`, an always-applied rule |
+| Grok | `.grok/` | `.grok/skills/` | `.grok/rules/personal-instructions.md`, loaded every session |
+| OpenCode | `.opencode/` | `.opencode/skills/` | `.opencode/personal-instructions.md`, loaded through `.opencode/opencode.json` |
 
 Each agent folder also gets:
 
 - `agents/`: the pstack subagents `poteto-agent` and `comment-sicko`.
 - `docs/`: the pstack guide and the Claude Code adapter that the skills link to.
 
-The skills, subagents and docs must stay together, because the pstack skills link to each other through relative paths.
+The skills, subagents and docs must stay together, because the pstack skills link to each other through relative paths. Agent-specific notes are in [claude](claude/README.md), [codex](codex/README.md), [cursor](cursor/README.md), [grok](grok/README.md) and [opencode](opencode/README.md).
 
-**Using several agents in one project.** Cursor and Grok also read Claude Code's `.claude/` folder, and OpenCode reads both `.claude/skills/` and Codex's `.agents/skills/`. If you install for several of them in the same project, an agent may list each skill twice, and OpenCode may load the personal instructions twice through the Codex line in `AGENTS.md`. Install only for the agents you actually use in that project.
+**Several agents in one project.** Cursor and Grok also read Claude Code's `.claude/` folder, and OpenCode reads both `.claude/skills/` and Codex's `.agents/skills/`. If you install for several of them in the same project, an agent may list each skill twice. Install only for the agents you use there.
 
-## Updating a project
+## Updating and removing
 
-1. Pull the latest changes in this repository: **Pull origin** in GitHub Desktop, or `git pull`.
-2. Run the same install command again from your project folder.
+**Update:** run the same install command again. `github:alfredobx7/NoSlop` always means the newest version on `main`. To install a fixed version instead, add a tag, for example `npx github:alfredobx7/NoSlop#v1.0.0 claude`. The installer overwrites files with the same name and never deletes anything, so a skill that was removed from NoSlop stays in your project until you delete it.
 
-A project never updates by itself, because the installer copies files. Running it again overwrites files that have the same name. It never deletes anything, so a skill that was removed from this repository stays in the project until you delete its folder yourself.
-
-## Repository layout
-
-```text
-Skills/
-├── skills/          All skills, one folder per skill. Edit skills here.
-├── agents/          Subagent definitions used by pstack.
-├── docs/            pstack guide, Claude Code adapter and the pstack README.
-├── instructions/    personal-instructions.md, the only copy of the personal rules.
-├── claude/          Claude Code install target and notes.
-├── codex/           Codex install target and notes.
-├── cursor/          Cursor install target and notes.
-├── grok/            Grok install target and notes.
-├── opencode/        OpenCode install target and notes.
-├── install.ps1      Installer for one, several or all agents.
-└── skills-lock.json Source commit for each skill fetched from another repository.
-```
-
-Each agent folder holds a `target.psd1` file, which tells the installer where the agent expects its files, and a `README.md` with agent-specific notes.
+**Remove:** delete `skills/`, `agents/` and `docs/` inside the agent folder, for example `.claude/skills/`, `.claude/agents/` and `.claude/docs/`. If you keep your own skills or subagents in those folders, delete only the NoSlop ones listed in [Skills](#skills). If you installed the personal instructions, also delete the instructions file from the table above, and the line in `AGENTS.md` or the entry in `.opencode/opencode.json`.
 
 ## Skills
 
@@ -209,37 +182,37 @@ From [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/
 
 Requires Python 3. Its script paths use `${CLAUDE_SKILL_DIR}`, which only Claude Code fills in. In other agents the skill still reads, but the agent may need to locate the scripts itself.
 
-## Personal instructions
+## Personal instructions (optional)
 
-[`instructions/personal-instructions.md`](instructions/personal-instructions.md) holds my rules for AI-written code: ask when unsure, no comments, one feature per folder, a lint rule with an instructive error message for every fix, standard lint rules for every code project (no comments, no timers as quick fixes, no `useEffect`, import boundaries), never push to `main` with a block that enforces it, before-and-after screenshots in every pull request that changes something visual, test before every commit, an independent review before every commit, a plain-Swedish summary at the end, a short Slack report for every pull request when I want one, and a separate git worktree for every feature and fix.
+[`instructions/personal-instructions.md`](instructions/personal-instructions.md) is an opinionated rule set for AI-written code: ask when unsure, no comments, one feature per folder, a lint rule with an instructive error message for every fix, standard lint rules (no comments, no timers as quick fixes, no `useEffect`, import boundaries), never push to `main`, before-and-after screenshots for visual changes, tests and an independent review before every commit, a plain-language summary at the end, an optional Slack report for every pull request, and a separate git worktree for every feature and fix.
 
-They are instructions, not a skill, so they have no slash command. The installer places them where each agent loads them at the start of every session (see [What gets installed](#what-gets-installed)).
+They are instructions, not a skill, so they have no slash command. They are not installed by default. Add `--with-instructions` to the install command to put them where your agent loads them every session. Read them first: they change how the agent works in that project.
 
-## Maintaining this repository
+## Contributing
 
-**Edit a skill:** change it in `skills/`, then rerun the installer in each project.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for how to add or change a skill, add an agent and run the checks, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
-**Add a skill:** create `skills/<name>/SKILL.md`, with `name` and `description` in the frontmatter. Use real files, not links: links turn into empty folders when copied.
+Repository layout:
 
-**Add an agent:**
-
-1. Create a folder named after the agent, with a `target.psd1` like the existing ones:
-
-   ```powershell
-   @{
-       DisplayName      = 'New Agent'
-       Folder           = '.newagent'
-       InstructionsPath = 'rules/personal-instructions.md'
-   }
-   ```
-
-   Optional keys: `InstructionsHeader` (text placed before the instructions, as Cursor needs), `AgentsMdLine` (a line added to the project's `AGENTS.md`, as Codex needs), `ConfigFiles` (config file names in the agent folder that list the instructions; the first one is created when none exists, as OpenCode needs) and `SubagentFormat` (`opencode` rewrites the subagent headers for OpenCode).
-
-2. Add the agent's name to `$AllAgents` in `install.ps1`.
+```text
+NoSlop/
+├── skills/          All skills, one folder per skill.
+├── agents/          Subagent definitions used by pstack.
+├── docs/            pstack guide, Claude Code adapter and the pstack README.
+├── instructions/    The optional personal instructions.
+├── installer/       The installer that npx runs, with its tests.
+├── lint/            The project's own lint rules, with their tests.
+├── claude/          Claude Code target and notes.
+├── codex/           Codex target and notes.
+├── cursor/          Cursor target and notes.
+├── grok/            Grok target and notes.
+├── opencode/        OpenCode target and notes.
+└── skills-lock.json Source commit for each skill fetched from another repository.
+```
 
 ## Sources and licenses
 
-All third-party skills are MIT licensed. Each source's license is kept in `skills/` as `LICENSE-<source>`.
+NoSlop's own files are covered by the [LICENSE](LICENSE) at the root. The third-party skills keep their own licenses, which are all MIT. Each source's license is kept in `skills/` as `LICENSE-<source>`.
 
 | Source | Skills | License file |
 |---|---|---|

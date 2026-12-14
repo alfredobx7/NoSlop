@@ -2,11 +2,13 @@
 
 ## Install
 
-From your project folder, with `C:\path\to\Skills` replaced by the folder where you cloned this repository:
+From your project folder:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent grok
+```bash
+npx github:alfredobx7/NoSlop grok
 ```
+
+This needs [Node.js](https://nodejs.org) 18.17 or later. Add `--with-instructions` to also install the [personal instructions](../instructions/personal-instructions.md).
 
 ## What goes where
 
@@ -15,7 +17,7 @@ powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent gr
 | Skills | `.grok/skills/` | Listed as slash commands, such as `/poteto-mode`. |
 | Subagents | `.grok/agents/` | Grok reads custom subagent types from here. |
 | Docs | `.grok/docs/` | Read by the pstack skills through relative links. |
-| Personal instructions | `.grok/rules/personal-instructions.md` | Loaded automatically at the start of every session. |
+| Personal instructions (only with `--with-instructions`) | `.grok/rules/personal-instructions.md` | Loaded automatically at the start of every session. |
 
 ## Notes
 

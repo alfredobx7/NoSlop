@@ -132,7 +132,7 @@ Ask whether the team uses Slack. If it does:
 ## 10. Hand over to pstack
 
 - Run the check command one last time and show the result.
-- Summarize in plain Swedish what was set up, what was installed (program, version, command), how to run it, and what is not done (rule 11).
+- Summarize in plain language, in the language the user writes in, what was set up, what was installed (program, version, command), how to run it, and what is not done (rule 11).
 - Offer to open a pull request from the setup branch to `main`, following rule 7.
 - If Slack is set up, offer to post a short "environment ready" update to the project channel, and post it only after a yes.
 - Suggest the next step: `/setup-pstack` if the user has not chosen pstack's models yet (ask), then `/poteto-mode` for the first feature.
