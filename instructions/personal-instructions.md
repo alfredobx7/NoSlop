@@ -8,7 +8,7 @@ If you are unsure about requirements, scope, naming, a design choice, or whether
 
 ## 2. English in code and git
 
-Names in the code, branch names, commit messages and pull request descriptions are written in English. Replies to the user are written in Swedish (see rule 11).
+Names in the code, branch names, commit messages and pull request descriptions are written in English. Replies to the user are written in the language the user writes in (see rule 11).
 
 ## 3. No comments: the code speaks for itself
 
@@ -113,9 +113,9 @@ Before every commit, start a separate reviewer agent with fresh context that onl
 
 Fix confirmed findings before you commit, and report the rest to the user. After fixing, run the tests again and review the fixes again, until the review finds nothing new to fix. If the tool has no sub-agents, do a separate review pass from scratch, or ask the user to run a review. Never commit an unreviewed change.
 
-## 11. Report in plain Swedish
+## 11. Report in plain language
 
-End every task with a summary in clear, simple Swedish that anyone can understand:
+End every task with a summary in clear, simple language that anyone can understand, written in the language the user writes in:
 
 - what was done
 - why
@@ -128,7 +128,7 @@ Avoid jargon. If a technical term is needed, explain it in a few words.
 
 If the user wants updates in Slack, write a Slack report for every pull request you open. The user wants this when they have said so in chat, or when `docs/project.md` names a Slack channel for the project. If you are unsure, ask once.
 
-The report is under 150 words, not counting the link, in plain Swedish (rule 11) unless the user asks for another language, and answers:
+The report is under 150 words, not counting the link, in plain language (rule 11), in the language the user writes in unless they ask for another one, and answers:
 
 1. What was done, and why?
 2. Which decisions were taken?
@@ -150,4 +150,4 @@ Follow-up work on an open pull request, such as review findings or a failing che
 
 ## Skills
 
-I want you to be using /poteto-mode as your main skill, when writing code, making PR:s or planning a new feature!
+Use `/poteto-mode` as the main skill when you write code, open pull requests or plan a new feature.

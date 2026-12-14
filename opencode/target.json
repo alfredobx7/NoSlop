@@ -1,0 +1,7 @@
+{
+  "displayName": "OpenCode",
+  "folder": ".opencode",
+  "instructionsPath": "personal-instructions.md",
+  "configFiles": ["opencode.json", "opencode.jsonc"],
+  "subagentFormat": "opencode"
+}

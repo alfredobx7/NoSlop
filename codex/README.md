@@ -2,11 +2,13 @@
 
 ## Install
 
-From your project folder, with `C:\path\to\Skills` replaced by the folder where you cloned this repository:
+From your project folder:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent codex
+```bash
+npx github:alfredobx7/NoSlop codex
 ```
+
+This needs [Node.js](https://nodejs.org) 18.17 or later. Add `--with-instructions` to also install the [personal instructions](../instructions/personal-instructions.md).
 
 ## What goes where
 
@@ -15,11 +17,11 @@ powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent co
 | Skills | `.agents/skills/` | Listed with `/skills` or `$`. Codex can also pick a skill when the task matches its description. |
 | Subagents | `.agents/agents/` | Not used by Codex. Copied only so the pstack links resolve. |
 | Docs | `.agents/docs/` | Read by the pstack skills through relative links. |
-| Personal instructions | `.agents/personal-instructions.md` | Loaded through `AGENTS.md`. |
+| Personal instructions (only with `--with-instructions`) | `.agents/personal-instructions.md` | Loaded through `AGENTS.md`. |
 
 ## Notes
 
-- Codex has no folder for always-on rules, so the installer adds one line to `AGENTS.md` in the project root:
+- Codex has no folder for always-on rules, so with `--with-instructions` the installer adds one line to `AGENTS.md` in the project root:
 
   ```text
   Always read and follow .agents/personal-instructions.md before any coding task.

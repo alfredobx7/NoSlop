@@ -2,11 +2,13 @@
 
 ## Install
 
-From your project folder, with `C:\path\to\Skills` replaced by the folder where you cloned this repository:
+From your project folder:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent opencode
+```bash
+npx github:alfredobx7/NoSlop opencode
 ```
+
+This needs [Node.js](https://nodejs.org) 18.17 or later. Add `--with-instructions` to also install the [personal instructions](../instructions/personal-instructions.md).
 
 ## What goes where
 
@@ -15,11 +17,11 @@ powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent op
 | Skills | `.opencode/skills/` | Offered to the model through its `skill` tool. The model loads a skill when the task matches its description, or when you ask for it by name. |
 | Subagents | `.opencode/agents/` | Available as subagents, such as `poteto-agent`. |
 | Docs | `.opencode/docs/` | Read by the pstack skills through relative links. |
-| Personal instructions | `.opencode/personal-instructions.md` | Loaded automatically, through the `instructions` list in `.opencode/opencode.json`. |
+| Personal instructions (only with `--with-instructions`) | `.opencode/personal-instructions.md` | Loaded automatically, through the `instructions` list in `.opencode/opencode.json`. |
 
 ## Notes
 
-- The installer creates `.opencode/opencode.json` with this content:
+- With `--with-instructions`, the installer creates `.opencode/opencode.json` with this content:
 
   ```json
   {

@@ -1,0 +1,6 @@
+{
+  "displayName": "Cursor",
+  "folder": ".cursor",
+  "instructionsPath": "rules/personal-instructions.mdc",
+  "instructionsHeader": "---\ndescription: Personal instructions for AI-written code\nalwaysApply: true\n---\n\n"
+}

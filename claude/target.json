@@ -1,0 +1,5 @@
+{
+  "displayName": "Claude Code",
+  "folder": ".claude",
+  "instructionsPath": "rules/personal-instructions.md"
+}

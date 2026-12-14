@@ -2,11 +2,13 @@
 
 ## Install
 
-From your project folder, with `C:\path\to\Skills` replaced by the folder where you cloned this repository:
+From your project folder:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent claude
+```bash
+npx github:alfredobx7/NoSlop claude
 ```
+
+This needs [Node.js](https://nodejs.org) 18.17 or later. Add `--with-instructions` to also install the [personal instructions](../instructions/personal-instructions.md).
 
 ## What goes where
 
@@ -15,7 +17,7 @@ powershell -ExecutionPolicy Bypass -File C:\path\to\Skills\install.ps1 -Agent cl
 | Skills | `.claude/skills/` | Listed in the `/` menu. Claude can also load a skill when the task matches its description. |
 | Subagents | `.claude/agents/` | Available as subagent types, such as `poteto-agent`. |
 | Docs | `.claude/docs/` | Read by the pstack skills through relative links. |
-| Personal instructions | `.claude/rules/personal-instructions.md` | Loaded automatically at the start of every session. |
+| Personal instructions (only with `--with-instructions`) | `.claude/rules/personal-instructions.md` | Loaded automatically at the start of every session. |
 
 ## Notes
 
