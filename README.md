@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/alfredobx7/NoSlop"></a>
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
 # NoSlop
@@ -83,7 +83,7 @@ The skills, subagents and docs must stay together, because the pstack skills lin
 
 ## Updating and removing
 
-**Update:** run the same install command again. `github:alfredobx7/NoSlop` always means the newest version on `main`. To install a fixed version instead, add a tag, for example `npx github:alfredobx7/NoSlop#v1.0.0 claude`. The installer overwrites files with the same name and never deletes anything, so a skill that was removed from NoSlop stays in your project until you delete it.
+**Update:** run the same install command again. `github:alfredobx7/NoSlop` always means the newest version on `main`. To install a fixed version instead, add a tag, for example `npx github:alfredobx7/NoSlop#v1.0.1 claude`. The installer overwrites files with the same name and never deletes anything, so a skill that was removed from NoSlop stays in your project until you delete it.
 
 **Remove:** delete `skills/`, `agents/` and `docs/` inside the agent folder, for example `.claude/skills/`, `.claude/agents/` and `.claude/docs/`. If you keep your own skills or subagents in those folders, delete only the NoSlop ones listed in [Skills](#skills). If you installed the personal instructions, also delete the instructions file from the table above, and the line in `AGENTS.md` or the entry in `.opencode/opencode.json`.
 

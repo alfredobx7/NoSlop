@@ -1,8 +1,8 @@
 {
   "name": "noslop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Agent skills and coding instructions for Claude Code, Codex, Cursor, Grok and OpenCode, installed with one command.",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/alfredobx7/NoSlop.git"
