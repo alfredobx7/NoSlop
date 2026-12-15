@@ -75,6 +75,6 @@ The lint config enforces these, with error messages that say what to do instead:
 
 ## Pull requests
 
-Work on a branch, never on `main`. Fill in the pull request template: what is new, why, and the exact commands you ran with their results. For changes that show on screen, add before-and-after screenshots.
+Work on a branch, never on `main`. Describe what is new, why, and the exact commands you ran with their results, as in the [pull request template](.github/PULL_REQUEST_TEMPLATE/change.md). If your branch has one commit, put the description in the commit message and GitHub fills it in for you. For changes that show on screen, add before-and-after screenshots.
 
 By contributing you agree that your work is published under the repository's [LICENSE](LICENSE).
