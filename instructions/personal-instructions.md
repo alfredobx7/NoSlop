@@ -61,7 +61,11 @@ Every one of these rules uses an instructive error message (rule 5) wherever the
 - Features and fixes are built in their own git worktree (rule 13).
 - Every project has a block against it: a local git hook that stops commits and pushes to `main`, and branch protection on GitHub when the repository is hosted there. If the local hook is missing, offer to add it. If branch protection is missing, tell the user how to turn it on: it needs admin rights on the repository.
 - Never get around or weaken the block: no `--no-verify`, no turning off hooks, no loosening or removing branch protection. If the block stops you, create a branch and open a pull request.
-- Every change goes through a pull request. The description always has three parts:
+- Every change goes through a pull request. The agent writes the description as the commit message, so it travels with the branch: the subject is the title and the body is the description. GitHub fills in the pull request from the commit when the branch has exactly one commit, so squash to one commit before the first push. After the push, add new commits and never amend. Give the user the new text if the description changes.
+- Commit with `git commit --cleanup=verbatim -F <file>`, so git keeps the `##` headings. Write each paragraph and bullet on one line. Keep it short.
+- Never mention an AI tool in git: no `Co-Authored-By` line for an AI and no "Generated with" line in commits, tags or pull requests.
+- The agent never opens or logs in to GitHub in a browser. It works with git in the terminal, and the user pushes and opens the pull request. If GitHub also inserts a template, tell the user to delete the extra part.
+- This rule applies even when a skill says otherwise, for example to run `gh pr create` or use other headings. The description always has three parts:
 
 ```markdown
 ## What's new
@@ -76,14 +80,17 @@ If the change affects anything visual, such as layout, styles, components or tex
 ## Before and after
 | What to look at | Before | After |
 |---|---|---|
-| (short caption) | (screenshot) | (screenshot) |
+| (short caption) | ![Before](../blob/pr-screenshots/<branch>/home-before.png?raw=true) | ![After](../blob/pr-screenshots/<branch>/home-after.png?raw=true) |
 ```
 
 - Take the "before" screenshot from `main` (or the default branch), for example by running the app in a separate worktree of `main`, and the "after" screenshot from your branch. Use the same page, the same state and the same window size.
 - Add one row per changed screen or state. If the change affects small screens, add a phone-sized pair too.
 - Use test data only. Never show secrets, keys or real customer data in a screenshot.
-- Most agent tools cannot upload images to a pull request. Then open the pull request with placeholders in the table, such as `(before: home-desktop.png)`. Save the images outside the repository, or in a folder listed in `.gitignore`, and give the user the full path of each file to drag into the description.
-- If you cannot run the app or take screenshots, say so in this section. Never leave it out.
+- Take both screenshots before you commit, and look at them. For a new screen, write `New screen` under Before. Never write a placeholder such as `(before: home.png)`, and never ask the user to take or drag in an image.
+- Commit the images to the branch `pr-screenshots`, in a folder named after the pull request's branch. That branch has its own history and is never merged into `main`. Create it once with `git worktree add --orphan -b pr-screenshots <folder>`. If it already exists, run `git fetch origin` and `git worktree add <folder> pr-screenshots` instead, and pull if it is behind. These image commits need no pull request and skip rules 8 and 10, but check every image for secrets. Never delete or force-push it, because old pull requests show images from it.
+- Tell the user to push `pr-screenshots` before the feature branch, with the exact commands.
+- If the result only exists after the merge, render it locally and say so.
+- If a screenshot is truly impossible, write in this section what you tried and the exact error. Never leave the section out.
 
 ## 8. Test locally before every commit
 
@@ -126,7 +133,7 @@ Avoid jargon. If a technical term is needed, explain it in a few words.
 
 ## 12. Slack report for every pull request
 
-If the user wants updates in Slack, write a Slack report for every pull request you open. The user wants this when they have said so in chat, or when `docs/project.md` names a Slack channel for the project. If you are unsure, ask once.
+If the user wants updates in Slack, write a Slack report for every pull request, and ask the user for the link. The user wants this when they have said so in chat, or when `docs/project.md` names a Slack channel for the project. If you are unsure, ask once.
 
 The report is under 150 words, not counting the link, in plain language (rule 11), in the language the user writes in unless they ask for another one, and answers:
 
