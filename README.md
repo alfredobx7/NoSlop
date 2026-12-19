@@ -184,7 +184,7 @@ Requires Python 3. Its script paths use `${CLAUDE_SKILL_DIR}`, which only Claude
 
 ## Personal instructions (optional)
 
-[`instructions/personal-instructions.md`](instructions/personal-instructions.md) is an opinionated rule set for AI-written code: ask when unsure, no comments, one feature per folder, a lint rule with an instructive error message for every fix, standard lint rules (no comments, no timers as quick fixes, no `useEffect`, import boundaries), never push to `main`, before-and-after screenshots for visual changes, tests and an independent review before every commit, a plain-language summary at the end, an optional Slack report for every pull request, and a separate git worktree for every feature and fix.
+[`instructions/personal-instructions.md`](instructions/personal-instructions.md) is an opinionated rule set for AI-written code: ask everything while planning and then work without interrupting, no comments, one feature per folder, the test before the code, a lint rule for mistakes that repeat, standard lint rules (no comments, no timers as quick fixes, no `useEffect`, import boundaries), never push to `main`, only the user merges, no AI named as author in git, before-and-after screenshots for visual changes, every check and an independent review before a push, a plain-language summary at the end, an optional Slack report for every pull request, and a separate git worktree for every feature and fix.
 
 They are instructions, not a skill, so they have no slash command. They are not installed by default. Add `--with-instructions` to the install command to put them where your agent loads them every session. Read them first: they change how the agent works in that project.
 
