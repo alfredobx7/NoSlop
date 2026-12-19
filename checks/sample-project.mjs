@@ -26,7 +26,7 @@ export class SampleProject {
   }
 
   git(...args) {
-    return execFileSync('git', args, { cwd: this.folder, encoding: 'utf8', env: { ...process.env, ...GIT_IDENTITY }, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    return execFileSync('git', ['-c', 'core.hooksPath=.no-hooks', ...args], { cwd: this.folder, encoding: 'utf8', env: { ...process.env, ...GIT_IDENTITY }, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   }
 
   write(files) {
@@ -47,8 +47,35 @@ export class SampleProject {
   }
 
   checkWith(variables, ...args) {
-    const result = spawnSync(process.execPath, [join('checks', 'check.mjs'), ...args], { cwd: this.folder, encoding: 'utf8', env: { ...process.env, ...GIT_IDENTITY, ...variables, TEMP: this.temporary, TMP: this.temporary, TMPDIR: this.temporary } });
-    return { status: result.status, output: result.stdout + result.stderr };
+    return this.start(process.execPath, [join('checks', 'check.mjs'), ...args], { variables });
+  }
+
+  withHooks(...args) {
+    return this.start('git', args);
+  }
+
+  turnOnHooks(...args) {
+    return this.start(process.execPath, [join('checks', 'hooks', 'turn-on.mjs'), ...args]);
+  }
+
+  claudeHook(event) {
+    const { status, output, answer } = this.start(process.execPath, [join('checks', 'hooks', 'claude-hook.mjs')], { input: JSON.stringify({ session_id: 'one', cwd: this.folder, ...event }) });
+    return { status, output, answer: answer.trim() ? JSON.parse(answer) : null };
+  }
+
+  start(program, args, { variables = {}, input = '' } = {}) {
+    const outside = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('CLAUDE') && name !== 'CI'));
+    const home = { HOME: this.temporary, USERPROFILE: this.temporary };
+    const result = spawnSync(program, args, { cwd: this.folder, encoding: 'utf8', input, env: { ...outside, ...GIT_IDENTITY, ...home, ...variables, TEMP: this.temporary, TMP: this.temporary, TMPDIR: this.temporary } });
+    return { status: result.status, output: result.stdout + result.stderr, answer: result.stdout };
+  }
+
+  addRemote() {
+    const remote = join(this.temporary, 'remote.git');
+    this.git('init', '--quiet', '--bare', '--initial-branch=main', remote);
+    this.git('remote', 'add', 'origin', remote);
+    this.git('push', '--quiet', 'origin', 'main');
+    this.changeSettings({ base: 'origin/main' });
   }
 
   changeSettings(change) {

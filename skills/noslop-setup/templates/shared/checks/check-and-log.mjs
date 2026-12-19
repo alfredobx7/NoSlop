@@ -1,5 +1,6 @@
 import { readDecisions } from './decisions.mjs';
 import { changeTexts, hideSecretsInText } from './hide-in-text.mjs';
+import { missingPstack } from './hooks/pstack.mjs';
 import { greenBranches } from './log-page/green-branches.mjs';
 import { openPage } from './log-page/open-page.mjs';
 import { Log, runText } from './log.mjs';
@@ -7,6 +8,7 @@ import { saveReceipt } from './receipt.mjs';
 import { stopped } from './results.mjs';
 import { runChecks } from './run-checks.mjs';
 import { SECRETS } from './secrets.mjs';
+import { settingsFor } from './settings-for.mjs';
 
 const NOT_SEARCHED = '(hidden, because the search for secrets could not run)';
 
@@ -60,16 +62,21 @@ function saveGreen(repository, { commit, started, checks, lookAt }) {
   saveReceipt(repository, repository.treeOf(commit), { commit, started, checks: checks.map(({ name, state, summary }) => ({ name, state, summary })), lookAt });
 }
 
-export async function checkAndLog(repository, readSettingsFor, mode, reason) {
+export async function checkAndLog(repository, mode, reason) {
   if (mode === 'full' && !repository.isClean()) {
     console.error('Commit or remove your changes first. A full check is for one exact commit.');
+    return 1;
+  }
+  const pstackProblem = mode === 'full' ? missingPstack(repository) : null;
+  if (pstackProblem) {
+    console.error(pstackProblem);
     return 1;
   }
   const log = new Log(repository.mainFolder);
   const start = describeStart(repository, mode, log);
   let shown = { ...start, title: 'The last commit', decisions: [] };
   try {
-    const settings = readSettingsFor(mode);
+    const settings = settingsFor(repository, mode);
     const cleaned = await cleanStart(repository, settings, start, reason);
     shown = cleaned.start;
     const { base, run } = await runAll(repository, settings, shown, log, cleaned.noNewTest);
