@@ -4,12 +4,13 @@ Thanks for helping. This file says how to change a skill, add an agent and check
 
 ## Set up
 
-You need [Node.js](https://nodejs.org) 22 or later and [pnpm](https://pnpm.io).
+You need [Node.js](https://nodejs.org) 22 or later, [pnpm](https://pnpm.io), [Python](https://www.python.org) 3 and [gitleaks](https://github.com/gitleaks/gitleaks).
 
 ```bash
 git clone https://github.com/alfredobx7/NoSlop.git
 cd NoSlop
 pnpm install
+pnpm setup:ruff
 ```
 
 ## Check your change
@@ -36,7 +37,7 @@ The lint config enforces these, with error messages that say what to do instead:
 - No comments. Make the code explain itself with clear names and small functions. A shebang line is the only exception.
 - No timers (`setTimeout`, `setInterval`, `setImmediate`) used to wait for something. Wait for the real event or promise.
 - No lint suppressions. `eslint-disable` comments are switched off in the config. If you think a rule is wrong, say so in the pull request.
-- One feature per folder, with its tests next to it: the installer lives in `installer/`, the lint rules in `lint/`.
+- One feature per folder, with its tests next to it: the installer lives in `installer/`, the lint rules in `lint/`, the tests of the check settings in `checks/`.
 
 ## Add or change a skill
 
@@ -45,6 +46,16 @@ The lint config enforces these, with error messages that say what to do instead:
 3. Add the skill to the right table in `README.md`.
 
 **Third-party skills** (pstack, ponytail, mattpocock, ui-ux-pro-max) are copies of other repositories. Fix them upstream first. A local change is accepted only when this layout needs it, and it must be listed under "Local changes to third-party files" in `README.md`.
+
+## Change the check settings
+
+`skills/noslop-setup/templates/` holds the settings that `noslop-setup` gives to a project. Every rule has an example in `checks/examples.mjs`:
+
+1. Add an example to `STOPPED`, `WARNED` or `CLEAN_FILES`, and see the test fail.
+2. Change the settings until it passes.
+3. A rule that mostly gives false alarms should warn, not stop.
+
+When you change a tool version, change it in `versions.json`, in `package.json` and, for Ruff, in the `setup:ruff` script.
 
 ## Add an agent
 
