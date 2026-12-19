@@ -138,3 +138,20 @@ describe('decisions belong to one branch', () => {
     assert.match(result.output, /branch/);
   });
 });
+
+describe('a test that fails early in a long output', () => {
+  test('is named in the advice', () => {
+    project.write({ 'long.cjs': "console.log('not ok 1 - adds two numbers'); console.log('a line\\n'.repeat(100)); process.exit(1);\n" });
+    project.changeSettings({ tests: { all: 'node long.cjs', file: ['node', '--test'] } });
+    project.commit('Add double', GOOD_CHANGE);
+    const { status, output } = project.check();
+    assert.equal(status, 1);
+    assert.match(output, /Lines that look like failures:\s+not ok 1 - adds two numbers/);
+  });
+
+  test('a test file in the checks folder is not called a setting', () => {
+    project.commit('Add a test', { 'checks/own.test.mjs': GOOD_CHANGE['test/double.test.js'], ...GOOD_CHANGE });
+    const { output } = project.check();
+    assert.doesNotMatch(output, /own\.test\.mjs: the settings/);
+  });
+});

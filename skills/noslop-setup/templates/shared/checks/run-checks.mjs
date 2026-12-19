@@ -7,7 +7,15 @@ import { outputOf, problemAs, skipped } from './results.mjs';
 import { toolTitle } from './tools.mjs';
 
 const LAST_LINES = 40;
+const MOST_FAILURES = 15;
+const FAILURE = /^\s*(not ok\b|✖|✗|×|FAIL(ED)?\b|--- FAIL)/;
 const ONLY_IN_YOUR_FOLDER = 'The check runs on a copy of the commit. If it needs a file that is not in git, name the file in "alsoCopy" in checks/settings.json.';
+
+function importantLines(output) {
+  const lines = output.trim().split('\n');
+  const failures = lines.slice(0, -LAST_LINES).filter((line) => FAILURE.test(line)).slice(0, MOST_FAILURES);
+  return [...(failures.length > 0 ? ['Lines that look like failures:', ...failures] : []), 'The last lines:', ...lines.slice(-LAST_LINES)].join('\n');
+}
 
 async function checkCommand(name, command, folder) {
   const result = await run(command, [], { folder, shell: true });
@@ -15,7 +23,7 @@ async function checkCommand(name, command, folder) {
   const common = { name, command, seconds: result.seconds, exitCode: result.exitCode, output };
   return result.exitCode === 0
     ? { ...common, state: 'passed', summary: 'exit code 0', findings: [] }
-    : { ...common, state: 'failed', summary: `exit code ${result.exitCode}`, findings: [problemAs(`${command} failed. ${ONLY_IN_YOUR_FOLDER} The last lines:\n${output.trim().split('\n').slice(-LAST_LINES).join('\n')}`)] };
+    : { ...common, state: 'failed', summary: `exit code ${result.exitCode}`, findings: [problemAs(`${command} failed. ${ONLY_IN_YOUR_FOLDER}\n${importantLines(output)}`)] };
 }
 
 const PROOF = 'New tests prove the change';

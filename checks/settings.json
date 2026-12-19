@@ -1,0 +1,6 @@
+{
+  "base": "origin/main",
+  "tools": ["gitleaks"],
+  "tests": { "all": "pnpm lint && pnpm test", "file": ["node", "--test"] },
+  "alsoCopy": [".tools"]
+}

@@ -5,13 +5,13 @@ const DEFAULTS = {
   base: 'origin/main',
   testFiles: '(^|/)(test_[^/]+|[^/]+_test)\\.py$|\\.(test|spec)\\.[cm]?[jt]sx?$',
   codeFiles: '\\.([cm]?[jt]sx?|py|vue|svelte)$',
-  settingsFiles: '(^|/)(biome\\.jsonc?|ruff\\.toml|\\.ruff\\.toml|pyproject\\.toml|pyrightconfig\\.json|tsconfig[^/]*\\.json|sgconfig\\.yml|\\.?gitleaks\\.toml|\\.gitleaksignore|eslint\\.config\\.[^/]+)$|^(checks|\\.githooks|\\.github/workflows)/',
+  settingsFiles: '(^|/)(biome\\.jsonc?|ruff\\.toml|\\.ruff\\.toml|pyproject\\.toml|pyrightconfig\\.json|tsconfig[^/]*\\.json|sgconfig\\.yml|\\.?gitleaks\\.toml|\\.gitleaksignore|eslint\\.config\\.[^/]+)$|^(\\.githooks|\\.github/workflows)/',
   build: null,
   alsoCopy: [],
   openLog: true,
 };
 
-const ALWAYS_SETTINGS = new RegExp('(^|/)(\\.gitignore|\\.ignore|\\.gitattributes|pytest\\.ini|tox\\.ini|setup\\.cfg|conftest\\.py|(vitest|jest|vite|playwright)\\.config\\.[^/]+)$|^checks/');
+const ALWAYS_SETTINGS = new RegExp('(^|/)(\\.gitignore|\\.ignore|\\.gitattributes|pytest\\.ini|tox\\.ini|setup\\.cfg|conftest\\.py|(vitest|jest|vite|playwright)\\.config\\.[^/]+)$|^checks/(?!.*\\.test\\.mjs$)');
 
 export class SettingsError extends Error {}
 
