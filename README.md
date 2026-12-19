@@ -202,6 +202,7 @@ NoSlop/
 ├── instructions/    The optional personal instructions.
 ├── installer/       The installer that npx runs, with its tests.
 ├── lint/            The project's own lint rules, with their tests.
+├── checks/          Tests of the check settings in skills/noslop-setup/templates.
 ├── claude/          Claude Code target and notes.
 ├── codex/           Codex target and notes.
 ├── cursor/          Cursor target and notes.

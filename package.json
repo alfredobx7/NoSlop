@@ -30,11 +30,22 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "test": "node --test \"installer/*.test.mjs\" \"lint/*.test.mjs\""
+    "test": "node --test \"installer/*.test.mjs\" \"lint/*.test.mjs\" \"checks/*.test.mjs\"",
+    "setup:ruff": "python -m pip install --quiet --disable-pip-version-check --upgrade --target .tools/ruff ruff==0.17.8"
   },
   "devDependencies": {
+    "@ast-grep/cli": "0.51.4",
+    "@biomejs/biome": "2.6.11",
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
-    "globals": "^17.15.0"
-  }
+    "globals": "^17.15.0",
+    "pyright": "1.1.414",
+    "typescript": "7.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@ast-grep/cli"
+    ]
+  },
+  "packageManager": "pnpm@10.11.0"
 }
