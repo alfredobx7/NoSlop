@@ -57,6 +57,8 @@ The lint config enforces these, with error messages that say what to do instead:
 
 `templates/shared/checks/` also holds the check command that projects run. Its tests make a small git project and run the real command. Before you change it, read `checks/false-green.test.mjs`: every case there once gave a green result that was wrong.
 
+The log page is in `templates/shared/checks/log-page/`. Text from code and tools reaches it only through the `html` helper in `page.mjs`, which escapes everything. The page must be readable without JavaScript and must load nothing from the network.
+
 When you change a tool version, change it in `versions.json`, in `package.json` and, for Ruff, in the `setup:ruff` script.
 
 ## Add an agent

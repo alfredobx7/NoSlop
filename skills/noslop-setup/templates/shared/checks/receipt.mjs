@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { writeWhole } from './files.mjs';
+import { readJson, writeWhole } from './files.mjs';
 
 const RECEIPTS_TO_KEEP = 100;
 
@@ -19,6 +19,8 @@ export function saveReceipt(repository, tree, details) {
   writeWhole(join(folder, `${tree}.json`), `${JSON.stringify(details, null, 2)}\n`);
   keepNewest(folder, RECEIPTS_TO_KEEP);
 }
+
+export const readReceipt = (repository, tree) => readJson(join(folderOf(repository), `${tree}.json`));
 
 export function hasReceipt(repository, revision) {
   const tree = repository.treeOf(revision);

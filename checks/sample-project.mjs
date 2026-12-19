@@ -7,6 +7,7 @@ import { copyTemplates, linkInstalledTools, REPOSITORY_ROOT, unlinkInstalledTool
 const GIT_IDENTITY = { GIT_AUTHOR_NAME: 'Dev', GIT_AUTHOR_EMAIL: 'dev@example.com', GIT_COMMITTER_NAME: 'Dev', GIT_COMMITTER_EMAIL: 'dev@example.com', GIT_CONFIG_GLOBAL: join(tmpdir(), 'noslop-no-global-config') };
 const SETTINGS = {
   base: 'main',
+  openLog: false,
   tools: ['biome', 'ast-grep', 'gitleaks'],
   tests: { all: 'node --test', file: ['node', '--test'] },
 };
@@ -64,7 +65,7 @@ export class SampleProject {
 
   runs() {
     const folder = join(this.folder, '.checks', 'runs');
-    return existsSync(folder) ? readdirSync(folder).sort().map((file) => JSON.parse(readFileSync(join(folder, file), 'utf8'))) : [];
+    return existsSync(folder) ? readdirSync(folder).filter((file) => file.endsWith('.json')).sort().map((file) => JSON.parse(readFileSync(join(folder, file), 'utf8'))) : [];
   }
 
   leftovers() {

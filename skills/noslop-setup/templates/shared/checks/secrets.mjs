@@ -5,29 +5,29 @@ import { copyFiles, writeWhole } from './files.mjs';
 import { runTool } from './tools.mjs';
 
 export const SECRETS = 'gitleaks';
-const SETTINGS = 'gitleaks.toml';
+export const SECRET_SETTINGS = 'gitleaks.toml';
 const IGNORED = '.gitleaksignore';
-const HIDDEN = '(hidden, this line has a secret)';
+export const HIDDEN = '(hidden, this line has a secret)';
 
 const inFolder = (folder, file) => (existsSync(join(folder, file)) ? readFileSync(join(folder, file), 'utf8') : null);
 const sameText = (a, b) => (a ?? '').replaceAll('\r\n', '\n') === (b ?? '').replaceAll('\r\n', '\n');
 
 export function secretsInHistory(repository, base, revision) {
   const { options, hasChanges } = repository.historyRange(base, revision);
-  const settings = repository.read(revision, SETTINGS);
+  const settings = repository.read(revision, SECRET_SETTINGS);
   const hiddenList = !sameText(inFolder(repository.folder, IGNORED), repository.read(revision, IGNORED))
     ? `${IGNORED} in the folder is not the same as in the commit, so it could hide a secret. Commit it or remove it.`
     : null;
-  const problem = settings === null ? `${SETTINGS} is not in the commit, so no secrets can be found. Add it again.` : hiddenList;
+  const problem = settings === null ? `${SECRET_SETTINGS} is not in the commit, so no secrets can be found. Add it again.` : hiddenList;
   return withFolder((folder) => {
-    writeWhole(join(folder, SETTINGS), settings ?? '');
-    return runTool(SECRETS, repository.folder, { scope: ['git', `--log-opts=${options}`, '.'], settings: join(folder, SETTINGS), mustScan: hasChanges, problem });
+    writeWhole(join(folder, SECRET_SETTINGS), settings ?? '');
+    return runTool(SECRETS, repository.folder, { scope: ['git', `--log-opts=${options}`, '.'], settings: join(folder, SECRET_SETTINGS), mustScan: hasChanges, problem });
   });
 }
 
 export const secretsInFiles = (repository, changes) => withFolder((folder) => {
-  copyFiles(repository.folder, folder, [SETTINGS, ...changes.filter(({ status }) => status !== 'D').map(({ file }) => file)]);
-  return runTool(SECRETS, folder, { settings: SETTINGS });
+  copyFiles(repository.folder, folder, [SECRET_SETTINGS, ...changes.filter(({ status }) => status !== 'D').map(({ file }) => file)]);
+  return runTool(SECRETS, folder, { settings: SECRET_SETTINGS });
 });
 
 export function hideSecrets(repository, folder, findings) {

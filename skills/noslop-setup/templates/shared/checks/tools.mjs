@@ -71,7 +71,7 @@ const TOOLS = {
       if (trouble) {
         throw new Error(trouble.trim());
       }
-      return parseJson(stdout).map(({ File, StartLine, RuleID, Description, Commit }) => ({ file: File, commit: Commit, line: StartLine, rule: RuleID, message: Description, stops: true }));
+      return parseJson(stdout).map(({ File, StartLine, EndLine, RuleID, Description, Commit }) => ({ file: File, commit: Commit, line: StartLine, lastLine: EndLine, rule: RuleID, message: Description, stops: true }));
     },
   },
 };

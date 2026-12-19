@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 export function writeWhole(path, text) {
@@ -6,6 +6,15 @@ export function writeWhole(path, text) {
   const unfinished = `${path}.${process.pid}.unfinished`;
   writeFileSync(unfinished, text);
   renameSync(unfinished, path);
+}
+
+export function writeWhileOthersRead(path, text) {
+  try {
+    writeWhole(path, text);
+  } catch {
+    rmSync(`${path}.${process.pid}.unfinished`, { force: true });
+    writeFileSync(path, text);
+  }
 }
 
 export function readJson(path) {
