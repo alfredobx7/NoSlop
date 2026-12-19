@@ -1,0 +1,67 @@
+import { withCopyOf } from './code-copy.mjs';
+import { copyFiles } from './files.mjs';
+import { run } from './process.mjs';
+import { outputOf, plural, problemAs, skipped, stopped } from './results.mjs';
+
+const NAME = 'New tests prove the change';
+const FILE_IS_MISSING = /ERR_MODULE_NOT_FOUND|Cannot find (module|package)|ModuleNotFoundError|does not provide an export|cannot import name/;
+
+function runTestFile(settings, folder, file) {
+  const [program, ...args] = settings.tests.file;
+  return run(program === 'node' ? process.execPath : program, [...args, file], { folder });
+}
+
+function judge(program, now, before) {
+  const failedStart = now.startError ?? before.startError;
+  if (failedStart) {
+    return `The test could not run: ${program} could not start (${failedStart.code}). Correct "tests.file" in checks/settings.json. Give a program that starts without a shell, such as ["node", "node_modules/vitest/vitest.mjs", "run"].`;
+  }
+  if (now.exitCode !== 0) {
+    return 'This test fails when it runs on its own, so it proves nothing. Make it pass alone.';
+  }
+  return before.exitCode === 0 ? 'This test passes without the change, so it proves nothing. Make it check what the change does.' : null;
+}
+
+async function proveTests({ repository, settings, folder, base }, files) {
+  const now = new Map();
+  for (const file of files) {
+    now.set(file, await runTestFile(settings, folder, file));
+  }
+  return withCopyOf(repository, base, settings.alsoCopy, async (oldFolder) => {
+    const build = settings.build ? await run(settings.build, [], { folder: oldFolder, shell: true }) : null;
+    copyFiles(folder, oldFolder, files);
+    const proofs = [];
+    for (const file of files) {
+      const before = await runTestFile(settings, oldFolder, file);
+      const output = `${file}\nWith the change (exit code ${now.get(file).exitCode}):\n${outputOf(now.get(file))}\nWithout the change (exit code ${before.exitCode}):\n${outputOf(before)}`;
+      proofs.push({ file, command: now.get(file).command, problem: judge(settings.tests.file[0], now.get(file), before), onlyMissing: FILE_IS_MISSING.test(outputOf(before)), output });
+    }
+    return { proofs, oldBuildFailed: build !== null && build.exitCode !== 0 };
+  });
+}
+
+export async function checkProof(context, changes, noNewTest) {
+  const { settings, base } = context;
+  const command = [...settings.tests.file, '<file>'].join(' ');
+  const touched = changes.filter(({ onlyMoved }) => !onlyMoved);
+  const isNewCode = ({ status, from, file, onlyMoved }) => status !== 'D' && settings.isCode(file) && (!onlyMoved || !settings.isCode(from));
+  const code = changes.filter(isNewCode);
+  const tests = touched.filter(({ status, file }) => status !== 'D' && settings.isTest(file)).map(({ file }) => file);
+  if (code.length === 0) {
+    return skipped(NAME, command, 'no code is new or changed');
+  }
+  if (noNewTest) {
+    return { ...skipped(NAME, command, `no new test: ${noNewTest}`), state: 'warned' };
+  }
+  if (tests.length === 0) {
+    return stopped(NAME, command, 'the code has changed but no test has', 'There is no test for this change. Write a test that fails without it. If the behavior is the same as before, run the check with --no-new-test "<reason>".');
+  }
+  if (!base) {
+    return skipped(NAME, command, 'there is no older code to compare with');
+  }
+  const { proofs, oldBuildFailed } = await proveTests(context, tests);
+  const weak = proofs.filter(({ problem }) => problem);
+  const onlyMissing = proofs.filter((proof) => !proof.problem && proof.onlyMissing).length;
+  const summary = `${proofs.length - weak.length} of ${plural(proofs.length, 'test file')} failed without the change${onlyMissing > 0 ? `, ${onlyMissing} only because something did not exist yet` : ''}`;
+  return { name: NAME, command: proofs.map((proof) => proof.command).join('\n'), state: weak.length > 0 ? 'failed' : oldBuildFailed ? 'warned' : 'passed', summary: oldBuildFailed ? `${summary}, but the old code could not be built, so this proves little` : summary, seconds: 0, exitCode: weak.length > 0 ? 1 : 0, findings: weak.map(({ file, problem }) => problemAs(problem, file)), output: proofs.map(({ output }) => output).join('\n\n') };
+}
