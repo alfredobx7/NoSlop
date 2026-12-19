@@ -23,7 +23,7 @@ const BANNED_TIMER_MODULES = ['timers', 'node:timers', 'timers/promises', 'node:
 
 export default [
   {
-    ignores: ['node_modules/**', 'skills/**', 'docs/**', 'agents/**'],
+    ignores: ['node_modules/**', 'skills/*', '!skills/noslop-setup', 'docs/**', 'agents/**'],
   },
   js.configs.recommended,
   {

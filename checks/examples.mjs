@@ -3,7 +3,7 @@ const FAKE_PASSWORD = ['hunter2', 'hunter2'].join('');
 const COMMENT_HELP = /rename|clear/i;
 const TIMER_HELP = /instead/i;
 
-const comment = (name, file, code) => ({ name, file, code, tool: 'astGrep', rule: 'no-comments', says: COMMENT_HELP });
+const comment = (name, file, code) => ({ name, file, code, tool: 'ast-grep', rule: 'no-comments', says: COMMENT_HELP });
 const timer = (name, file, code) => ({ name, file, code, tool: 'biome', rule: 'plugin', says: TIMER_HELP });
 const effect = (name, file, code) => ({ name, file, code, tool: 'biome', rule: 'plugin', says: /useEffect/ });
 const python = (name, file, rule, code, says) => ({ name, file, code, tool: 'ruff', rule, says });
@@ -73,6 +73,10 @@ STOPPED.push(
   suppression('an ast-grep suppression at the end of a line', 'comments/trailing.py', 'A = 1  # ast-grep-ignore adds one\n'),
   comment('a suppression dressed as a license', 'comments/license.py', '# Copyright 2026 # pyright: ignore\nA = 1\n'),
   comment('a suppression dressed as WHY', 'comments/why-noqa.py', '# WHY: needed, see https://example.com/issues/1 # type: ignore\nA = 1\n'),
+  comment('WHY with one word and a link', 'comments/why-see.js', '// WHY: see https://example.com/issues/1\nexport const a = 1;\n'),
+  comment('WHY without a real link', 'comments/why-empty.py', '# WHY: it was needed https://\nA = 1\n'),
+  comment('WHY with more lines below', 'comments/why-long.css', '/* WHY: Safari needs this, see https://example.com/issues/1\n   and here is a long story */\na { color: red; }\n'),
+  comment('a prettier suppression dressed as WHY', 'comments/why-prettier.ts', '// WHY: it is needed, see https://example.com prettier-ignore\nexport const f: number = 1;\n'),
   comment('a docstring in two parts', 'comments/joined_doc.py', 'def add(a):\n    "Adds " "one."\n    return a + 1\n'),
   { ...timer('a timer under another name', 'timers/alias.js', 'const later = setTimeout;\nlater(start, 1);\n'), rule: 'plugin' },
   { ...timer('setImmediate', 'timers/immediate.js', 'setImmediate(() => 1);\n'), rule: 'plugin' },
@@ -140,6 +144,8 @@ export const CLEAN_FILES = {
   'clean/url.ts': 'export const address: string = "https://example.com/#top";\n',
   'clean/view.jsx': 'import { useState } from "react";\n\nexport function Counter() {\n  const [count, setCount] = useState(0);\n  return (\n    <button type="button" onClick={() => setCount(count + 1)}>\n      {count}\n    </button>\n  );\n}\n',
   'clean/license.css': '/*! SPDX-License-Identifier: MIT */\n.card {\n  color: #fff;\n}\n',
+  'clean/licensed.mjs': '/** @license MIT */\nexport const a = 1;\n',
+  'clean/owner.py': '# Copyright Example AB 2026\nA = 1\n',
   'clean/license.js': '// Copyright 2026 Example\nexport const a = 1;\n',
   'clean/page.html': '<!doctype html>\n<!-- WHY: an old browser needs this, see https://example.com/issues/1 -->\n<html lang="en">\n  <head>\n    <title>Hi</title>\n  </head>\n  <body>\n    <img src="a.png" alt="A cat">\n  </body>\n</html>\n',
   'clean/tool.py': '#!/usr/bin/env python3\n# WHY: the API answers 200 on errors, see https://example.com/issues/1\nimport os\n\nTEXT = """a # b"""\n\n\ndef add(a: int, b: int) -> int:\n    return a + b\n\n\nprint(add(1, 2), os.name, TEXT)\n',

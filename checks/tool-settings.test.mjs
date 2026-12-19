@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { CLEAN_FILES, STOPPED, WARNED } from './examples.mjs';
-import { astGrep, biome, copyTemplates, gitleaks, pyright, ruff, ruffVersion, SETUP_RUFF, TEMPLATES, typescript, VERSIONS } from './tools.mjs';
+import { runTool } from '../skills/noslop-setup/templates/shared/checks/tools.mjs';
+import { TOOL_NAMES } from '../skills/noslop-setup/templates/shared/checks/settings.mjs';
+import { copyTemplates, linkInstalledTools, REPOSITORY_ROOT, TEMPLATES, unlinkInstalledTools } from './templates.mjs';
 
 const AGENT_FOLDERS = ['.claude', '.agents', '.cursor', '.grok', '.opencode'];
 let project;
@@ -27,14 +29,20 @@ function writeExamples() {
   }
 }
 
-before(() => {
+before(async () => {
   project = mkdtempSync(join(tmpdir(), 'noslop-settings-'));
   copyTemplates(project);
+  linkInstalledTools(project);
   writeExamples();
-  findings = Object.entries({ biome, astGrep, typescript, pyright, ruff, gitleaks }).flatMap(([tool, check]) => check(project).map((finding) => ({ ...finding, tool })));
+  const results = await Promise.all(TOOL_NAMES.map((tool) => runTool(tool, project)));
+  assert.deepEqual(results.map(({ problem }) => problem).filter(Boolean), []);
+  findings = results.flatMap((result, index) => result.findings.map((finding) => ({ ...finding, tool: TOOL_NAMES[index] })));
 });
 
-after(() => rmSync(project, { recursive: true, force: true }));
+after(() => {
+  unlinkInstalledTools(project);
+  rmSync(project, { recursive: true, force: true });
+});
 
 describe('stops', () => {
   for (const { name, file, tool, rule, says } of STOPPED) {
@@ -69,20 +77,22 @@ test('never checks the folders where the skills are installed', () => {
 });
 
 test('pins the same versions as the ones tested here', () => {
+  const { devDependencies, scripts } = JSON.parse(readFileSync(join(REPOSITORY_ROOT, 'package.json'), 'utf8'));
   const pinned = JSON.parse(readFileSync(join(TEMPLATES, 'versions.json'), 'utf8'));
   for (const [name, version] of Object.entries(pinned.npm)) {
-    assert.equal(VERSIONS[name], version, name);
+    assert.equal(devDependencies[name], version, name);
   }
-  assert.ok(SETUP_RUFF.endsWith(`ruff==${pinned.python.ruff}`), 'ruff');
-  assert.equal(ruffVersion(), `ruff ${pinned.python.ruff}`);
+  assert.ok(scripts['setup:ruff'].endsWith(`ruff==${pinned.python.ruff}`), 'ruff');
 });
 
-test('says so when TypeScript cannot check the project', () => {
+test('says so when TypeScript cannot check the project', async () => {
   const empty = mkdtempSync(join(tmpdir(), 'noslop-empty-'));
   try {
     copyTemplates(empty);
-    assert.throws(() => typescript(empty), /could not check the project/);
+    linkInstalledTools(empty);
+    assert.match((await runTool('typescript', empty)).problem, /could not check the project/);
   } finally {
+    unlinkInstalledTools(empty);
     rmSync(empty, { recursive: true, force: true });
   }
 });
