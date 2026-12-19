@@ -88,7 +88,7 @@ Folder structure: one folder per feature (rule 4), each with its own tests, plus
 ## 6. Test environment and lint
 
 - Install the test runner and add one passing smoke test, so the pipeline is proven from day one.
-- Set up the linter with the standard rules (rule 6), as agreed in the setup plan: no comments, no timers as quick fixes, no `useEffect` (React), import boundaries (for example Electron main and renderer). Every rule has an instructive error message (rule 5).
+- Set up the linter with the standard rules (rule 6), as agreed in the setup plan: no comments except `WHY:` with a reason and a link (rule 3), no timers as quick fixes, no `useEffect` (React), import boundaries (for example Electron main and renderer). Every rule has an instructive error message (rule 5).
 - Add `docs/lint-rules.md`: every custom lint rule, listed with the repeated mistake it prevents (rule 5).
 - One command runs lint, tests and the build (for example `pnpm run check`). Run it and show that it passes.
 

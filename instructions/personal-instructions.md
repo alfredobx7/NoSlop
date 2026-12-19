@@ -31,13 +31,13 @@ Don't write comments or docstrings in the code. Make the code explain itself ins
 - Bad: `const d = 86400; // seconds in a day`
 - Good: `const SECONDS_PER_DAY = 86400;`
 
-The only exceptions are a shebang line, license text, and a reason that the code cannot show because it lies outside the project. Write that reason as `WHY:` with a link:
+The only exceptions are a shebang line, license text, and a reason that the code cannot show because it lies outside the project. Write it as `WHY:`, the reason and a link, all on one line:
 
 ```python
 # WHY: the API answers 200 on errors, see https://example.com/issues/1
 ```
 
-Never write `TODO`, `shortcut:` or similar notes in the code. Put known limits in the pull request description. Lint enforces this rule (rule 6), and a project's lint may allow less.
+Never write `TODO`, `shortcut:` or similar notes in the code. Put known limits in the pull request description. Lint enforces this rule (rule 6).
 
 ## 4. One feature = one folder
 
@@ -71,7 +71,7 @@ Every code project has these lint rules. If one is missing, offer to add it whil
 
 | Rule | What it stops | Applies to |
 |---|---|---|
-| **No comments** | Comments and docstrings in code. Rule 3 lists the only exceptions. Lint suppressions are never exceptions (rule 5). | All languages |
+| **No comments** | Comments and docstrings in code. The only exceptions are `WHY:` with a reason and a link, a shebang line and license text (rule 3). Lint suppressions are never exceptions (rule 5). | All languages |
 | **No timers as quick fixes** | `setTimeout`, `setInterval`, `sleep` and similar used to "wait until something is ready". A timer hides a race condition instead of fixing it. Wait for the real event, promise or state instead. Real scheduling goes through one named helper that the project approves. | All languages |
 | **No `useEffect`** | `useEffect` in React code. Derive values during render, handle actions in event handlers, and use the project's data and subscription helpers instead. | React projects |
 | **Import boundaries** | Imports across process or layer boundaries, checked by a dependency-graph analyzer (for example dependency-cruiser or eslint-plugin-boundaries). Electron main and renderer never import from each other. They talk only through the preload bridge and IPC. The same applies to server and client code. | Projects with separate processes or layers |
@@ -212,5 +212,5 @@ Third-party skills are not edited to fit these rules. Where they say something e
 | poteto-mode's `worker.md`, principle-never-block-on-the-human | Never ask the user, and follow `worker.md` unless the kickoff says otherwise | Write in every kickoff: "The personal instructions override worker.md. Never push. Send questions to me." The main agent follows rule 1 |
 | tdd | Skip a test that is hard to write | Follow rule 8 and list the reason as a decision |
 | correct | Allow a lint exception on a single line | No exceptions in the code (rule 5) |
-| ponytail | Write one-line "why" comments, and mark limits with `shortcut:` | Only `WHY:` with a link. Put limits in the pull request description (rule 3) |
-| comment-sicko | Keep doc comments for public APIs | Rule 3 decides |
+| ponytail | Write one-line "why" comments, and mark limits with `shortcut:` | Only `WHY:` with a reason and a link. Put limits in the pull request description (rule 3) |
+| no-comments and its reviewer comment-sicko | Keep doc comments for public APIs, some lint suppressions, and outside reasons without a link | Delete them, and keep only what rule 3 allows |

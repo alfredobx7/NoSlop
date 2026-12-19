@@ -33,7 +33,7 @@ It refuses to install into the NoSlop repository itself, so use a separate test 
 
 The lint config enforces these, with error messages that say what to do instead:
 
-- No comments. Make the code explain itself with clear names and small functions. A shebang line is the only exception.
+- No comments, except `WHY:` with a reason outside the project and a link, a shebang line and license text. Make the code explain itself with clear names and small functions.
 - No timers (`setTimeout`, `setInterval`, `setImmediate`) used to wait for something. Wait for the real event or promise.
 - No lint suppressions. `eslint-disable` comments are switched off in the config. If you think a rule is wrong, say so in the pull request.
 - One feature per folder, with its tests next to it: the installer lives in `installer/`, the lint rules in `lint/`.
