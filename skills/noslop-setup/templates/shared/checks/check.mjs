@@ -1,11 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { checkAndLog } from './check-and-log.mjs';
+import { addDecision } from './decisions.mjs';
 import { Repository } from './git.mjs';
-import { Log, runText } from './log.mjs';
-import { hasReceipt, saveReceipt } from './receipt.mjs';
-import { runChecks } from './run-checks.mjs';
-import { secretsInHistory } from './secrets.mjs';
+import { hideSecretsInText } from './hide-in-text.mjs';
+import { hasReceipt } from './receipt.mjs';
+import { SECRETS, secretsInHistory } from './secrets.mjs';
 import { readSettings, SETTINGS_FILE, SettingsError } from './settings.mjs';
 
 const HELP = `Usage: node checks/check.mjs [options]
@@ -14,6 +15,7 @@ Runs every check on the last commit. Saves a receipt when everything is green.
 
   --fast                  Only lint, types and secrets, also on uncommitted files. No receipt.
   --verify [commit]       Only say if the commit has a green receipt.
+  --decision <text>       Save a choice you made and why. The user sees it on the log page.
   --no-new-test <reason>  The change needs no new test. The reason is shown in the log.
   --help                  Show this help.`;
 
@@ -39,38 +41,38 @@ async function verify(repository, revision) {
   return 0;
 }
 
-async function check(repository, mode, noNewTest) {
-  const settings = readSettings(mode === 'full' ? repository.read('HEAD', SETTINGS_FILE) : settingsInFolder(repository.folder));
-  if (mode === 'full' && !repository.isClean()) {
-    console.error('Commit or remove your changes first. A full check is for one exact commit.');
-    return 1;
+async function decide(repository, text) {
+  if (text.trim() === '') {
+    throw new SettingsError('Say what was decided and why: node checks/check.mjs --decision "<what and why>"');
   }
-  const commit = repository.commitOf('HEAD');
-  const log = new Log(repository.mainFolder);
-  const started = new Date();
-  const attempt = log.attemptFor(repository.branch);
-  const { checks, lookAt, comparedWith } = await runChecks(repository, settings, { mode, noNewTest });
-  const result = checks.some(({ state }) => state === 'failed') ? 'red' : 'green';
-  const run = { title: commit ? repository.git('log', '-1', '--format=%s') : 'First commit', result, mode, branch: repository.branch, comparedWith, commit, attempt, started: started.toISOString(), seconds: (Date.now() - started.getTime()) / 1000, checks, lookAt };
-  if (result === 'green' && mode === 'full') {
-    saveReceipt(repository, repository.treeOf(commit), { commit, started: run.started, checks: checks.map(({ name, state, summary }) => ({ name, state, summary })), lookAt });
+  if (readSettings(settingsInFolder(repository.folder)).tools.includes(SECRETS)) {
+    const { value, problem } = await hideSecretsInText(repository, text);
+    if (problem) {
+      throw new SettingsError(`The decision was not saved, because it could not be searched for secrets. ${problem}`);
+    }
+    if (value !== text) {
+      throw new SettingsError('The decision has a secret in it and was not saved. Write it without the secret.');
+    }
   }
-  const file = log.save(run);
-  console.log(`${runText(run)}\n\nLog: ${file}`);
-  return result === 'green' ? 0 : 1;
+  addDecision(repository, text.trim());
+  console.log('Saved. The decision is shown on the log page at the next check.');
+  return 0;
 }
 
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { fast: { type: 'boolean' }, verify: { type: 'boolean' }, 'no-new-test': { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+    options: { decision: { type: 'string' }, fast: { type: 'boolean' }, verify: { type: 'boolean' }, 'no-new-test': { type: 'string' }, help: { type: 'boolean', short: 'h' } },
   });
   if (values.help) {
     console.log(HELP);
     return 0;
   }
   const repository = new Repository(process.cwd());
-  return values.verify ? verify(repository, positionals[0] ?? 'HEAD') : check(repository, values.fast ? 'fast' : 'full', values['no-new-test']);
+  if (values.decision !== undefined) {
+    return decide(repository, values.decision);
+  }
+  return values.verify ? verify(repository, positionals[0] ?? 'HEAD') : checkAndLog(repository, (mode) => readSettings(mode === 'full' ? repository.read('HEAD', SETTINGS_FILE) : settingsInFolder(repository.folder)), values.fast ? 'fast' : 'full', values['no-new-test']);
 }
 
 try {

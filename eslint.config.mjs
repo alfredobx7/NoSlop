@@ -27,7 +27,7 @@ export default [
   },
   js.configs.recommended,
   {
-    files: ['**/*.mjs'],
+    files: ['**/*.mjs', '**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -51,5 +51,9 @@ export default [
         },
       ],
     },
+  },
+  {
+    files: ['skills/noslop-setup/templates/shared/checks/log-page/page.js'],
+    languageOptions: { sourceType: 'script', globals: globals.browser },
   },
 ];

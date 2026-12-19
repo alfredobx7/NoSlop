@@ -8,6 +8,7 @@ const DEFAULTS = {
   settingsFiles: '(^|/)(biome\\.jsonc?|ruff\\.toml|\\.ruff\\.toml|pyproject\\.toml|pyrightconfig\\.json|tsconfig[^/]*\\.json|sgconfig\\.yml|\\.?gitleaks\\.toml|\\.gitleaksignore|eslint\\.config\\.[^/]+)$|^(checks|\\.githooks|\\.github/workflows)/',
   build: null,
   alsoCopy: [],
+  openLog: true,
 };
 
 const ALWAYS_SETTINGS = new RegExp('(^|/)(\\.gitignore|\\.ignore|\\.gitattributes|pytest\\.ini|tox\\.ini|setup\\.cfg|conftest\\.py|(vitest|jest|vite|playwright)\\.config\\.[^/]+)$|^checks/');
