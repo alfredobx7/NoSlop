@@ -79,6 +79,13 @@ describe('what others can see', () => {
     assert.ok(!result.output.includes(FAKE_TOKEN));
   });
 
+  test("the project's own hooks also work when the commit hook was skipped", () => {
+    project.write({ 'checks/own-hooks.json': '[{ "when": "commit-msg", "stopWhen": "^wip", "message": "No WIP." }, { "when": "branch", "stopWhen": "^tmp", "message": "Name it." }]' });
+    assertRed(push('feature:tmp-1'), /Name it/);
+    project.commit('Wip');
+    assertRed(push('feature'), /No WIP/);
+  });
+
   test('a branch named after an AI tool is stopped', () => {
     assertGreen(project.check());
     assertRed(push('feature:claude/double'), /names an AI tool/);

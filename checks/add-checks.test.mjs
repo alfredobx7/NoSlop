@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, test } from 'node:test';
+import { linkInstalledTools, REPOSITORY_ROOT, unlinkInstalledTools } from './templates.mjs';
+
+const SCRIPT = join(REPOSITORY_ROOT, 'skills', 'noslop-setup', 'scripts', 'add-checks.mjs');
+const WEB = ['--for', 'web', '--tests', 'node --test', '--test-file', 'node --test'];
+
+let project;
+
+beforeEach(() => {
+  project = mkdtempSync(join(tmpdir(), 'noslop-sample-'));
+  execFileSync('git', ['init', '--quiet', '--initial-branch=main'], { cwd: project });
+});
+
+afterEach(() => rmSync(project, { recursive: true, force: true, maxRetries: 5 }));
+
+const read = (file) => readFileSync(join(project, file), 'utf8');
+const has = (file) => existsSync(join(project, file));
+
+function write(file, text) {
+  mkdirSync(dirname(join(project, file)), { recursive: true });
+  writeFileSync(join(project, file), text);
+}
+
+function start(program, ...args) {
+  const variables = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('CLAUDE')));
+  const { status, stdout, stderr } = spawnSync(program, args, { cwd: project, encoding: 'utf8', env: { ...variables, CI: '1' } });
+  return { status, output: stdout + stderr };
+}
+
+const add = (...args) => start(process.execPath, SCRIPT, ...args);
+
+describe('an empty project', () => {
+  test('gets working checks that stop an error made on purpose', () => {
+    const added = add(...WEB, '--claude');
+    assert.equal(added.status, 0, added.output);
+    linkInstalledTools(project);
+    try {
+      execFileSync('git', ['add', '--all'], { cwd: project, stdio: 'ignore' });
+      execFileSync('git', ['-c', 'user.name=Dev', '-c', 'user.email=dev@example.com', 'commit', '--quiet', '--message', 'Start'], { cwd: project });
+      execFileSync('git', ['switch', '--quiet', '--create', 'work'], { cwd: project });
+      execFileSync('git', ['update-ref', 'refs/remotes/origin/main', 'main'], { cwd: project });
+      assert.equal(start(process.execPath, 'checks/check.mjs', '--fast').status, 0);
+      write('src/wrong.js', '// a comment\nexport const wrong = 1;\n');
+      const stopped = start(process.execPath, 'checks/check.mjs', '--fast');
+      assert.equal(stopped.status, 1);
+      assert.match(stopped.output, /src\/wrong\.js:1/);
+    } finally {
+      unlinkInstalledTools(project);
+    }
+  });
+
+  test('gets only the files it needs', () => {
+    add(...WEB);
+    assert.ok(has('biome.json') && has('checks/check.mjs') && has('AGENTS.md'));
+    assert.ok(!has('ruff.toml') && !has('tsconfig.json') && !has('CLAUDE.md') && !has('.claude') && !has('versions.json'));
+    add('--for', 'python', '--tests', 'pytest', '--test-file', 'python -m pytest');
+    assert.ok(has('ruff.toml') && has('pyrightconfig.json'));
+  });
+});
+
+describe('a project with files of its own', () => {
+  test('keeps its settings and says so', () => {
+    write('biome.json', '{ "mine": true }\n');
+    const { output } = add(...WEB);
+    assert.equal(read('biome.json'), '{ "mine": true }\n');
+    assert.match(output, /not changed[\s\S]*biome\.json/);
+  });
+
+  test('keeps its packages, scripts, rules and hooks', () => {
+    write('package.json', JSON.stringify({ name: 'mine', scripts: { check: 'mine' }, dependencies: { '@biomejs/biome': '1.0.0' } }));
+    write('AGENTS.md', '# My rules\n');
+    write('CLAUDE.md', '# Mine');
+    write('.gitignore', '/node_modules\nsecret.txt');
+    write('.claude/settings.json', JSON.stringify({ model: 'mine', hooks: { Stop: [{ hooks: [{ type: 'command', command: 'mine' }] }] } }));
+    add(...WEB, '--claude');
+    const { name, scripts, dependencies, devDependencies } = JSON.parse(read('package.json'));
+    assert.deepEqual([name, scripts.check, dependencies['@biomejs/biome'], devDependencies['@biomejs/biome']], ['mine', 'mine', '1.0.0', undefined]);
+    assert.match(read('AGENTS.md'), /^# My rules\n\n<!-- noslop:start -->/);
+    assert.equal(read('CLAUDE.md'), '# Mine\n@AGENTS.md\n');
+    assert.match(read('.gitignore'), /^\/node_modules\nsecret\.txt\n\.tools\/\n/);
+    const settings = JSON.parse(read('.claude/settings.json'));
+    assert.equal(settings.model, 'mine');
+    assert.equal(settings.hooks.Stop.length, 2);
+  });
+
+  test('is not changed the second time', () => {
+    add(...WEB, '--claude');
+    const before = ['package.json', 'AGENTS.md', 'CLAUDE.md', '.gitignore', '.claude/settings.json'].map(read);
+    assert.match(add(...WEB, '--claude').output, /Added or extended 0 files/);
+    assert.deepEqual(['package.json', 'AGENTS.md', 'CLAUDE.md', '.gitignore', '.claude/settings.json'].map(read), before);
+  });
+
+  test('keeps a hook of its own next to ours, and its own attribution', () => {
+    const mine = { type: 'command', command: 'mine' };
+    const ours = { type: 'command', command: 'node checks/hooks/claude-hook.mjs' };
+    write('.claude/settings.json', JSON.stringify({ attribution: { commit: 'mine' }, hooks: { Stop: [{ hooks: [ours, mine] }] } }));
+    add(...WEB, '--claude');
+    const { hooks, attribution } = JSON.parse(read('.claude/settings.json'));
+    assert.deepEqual(hooks.Stop[0], { hooks: [mine] });
+    assert.equal(hooks.Stop.length, 2);
+    assert.equal(attribution.commit, 'mine');
+  });
+
+  test('keeps the rules when CLAUDE.md and AGENTS.md are the same file', () => {
+    write('AGENTS.md', '# Mine\n');
+    linkSync(join(project, 'AGENTS.md'), join(project, 'CLAUDE.md'));
+    add(...WEB, '--claude');
+    assert.match(read('CLAUDE.md'), /^# Mine\n\n<!-- noslop:start -->/);
+  });
+
+  test('gets the rules when CLAUDE.md points to an AGENTS.md that does not exist yet', (context) => {
+    try {
+      symlinkSync('AGENTS.md', join(project, 'CLAUDE.md'), 'file');
+    } catch (error) {
+      context.skip(`links to files are not allowed on this computer: ${error.code}`);
+      return;
+    }
+    add(...WEB, '--claude');
+    assert.match(read('AGENTS.md'), /^<!-- noslop:start -->/);
+  });
+
+  test('keeps its indentation and line endings', () => {
+    write('package.json', '{\r\n\t"name": "mine"\r\n}\r\n');
+    add(...WEB);
+    assert.match(read('package.json'), /^\{\r\n\t"name": "mine",\r\n\t"scripts"/);
+  });
+
+  test('is left alone when something is in the way', () => {
+    const CASES = [['checks', 'a file', /checks is a file/], ['AGENTS.md', '<!-- noslop:start -->\nMine\n', /AGENTS\.md must have/], ['AGENTS.md', '<!-- noslop:end -->\nMine\n<!-- noslop:start -->\n', /in that order/], ['package.json', '[]', /must hold an object/], ['biome.json/mine', 'x', /biome\.json is a folder/]];
+    for (const [file, text, reason] of CASES) {
+      write(file, text);
+      const result = add(...WEB);
+      assert.equal(result.status, 1, file);
+      assert.match(result.output, reason);
+      assert.ok(!has('gitleaks.toml'), file);
+      rmSync(join(project, file.split('/')[0]), { recursive: true });
+    }
+  });
+
+  test('is left alone when a file cannot be read', () => {
+    write('package.json', '{ broken');
+    const result = add(...WEB);
+    assert.equal(result.status, 1);
+    assert.match(result.output, /package\.json could not be read/);
+    assert.ok(!has('biome.json'));
+  });
+});
+
+test('a folder without git and an unknown kind are refused', () => {
+  assert.match(add('--for', 'cobol', '--tests', 'x', '--test-file', 'x').output, /Unknown: cobol/);
+  rmSync(join(project, '.git'), { recursive: true, force: true });
+  assert.match(add(...WEB).output, /Run git init/);
+});
+
+test('the list of programs has everything the project needs in one go', () => {
+  const { output } = start(process.execPath, join(dirname(SCRIPT), 'check-computer.mjs'), '--for', 'web,python');
+  for (const name of ['git', 'Node.js', 'pnpm', 'gitleaks', 'GitHub CLI', 'Python', 'uv']) {
+    assert.ok(output.includes(name), `${name} is missing`);
+  }
+});
+
+test('the list of programs refuses a kind it does not know', () => {
+  assert.match(start(process.execPath, join(dirname(SCRIPT), 'check-computer.mjs'), '--for', 'typscript').output, /Unknown: typscript/);
+});

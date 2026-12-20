@@ -127,3 +127,10 @@ describe('a command that never finishes', () => {
     }
   });
 });
+
+test('programs that pnpm starts from its own folder work in the copy', () => {
+  project.installWorkspacePackage('local');
+  project.changeSettings({ tests: { all: 'node -e "require(\'fs\').statSync(\'node_modules/.pnpm/node_modules\')"', file: ['node', '--test'] } });
+  project.commit('Add double', { ...GOOD_CHANGE, 'packages/local/package.json': '{ "name": "local" }\n' });
+  assertGreen(project.check());
+});

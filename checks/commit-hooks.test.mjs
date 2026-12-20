@@ -91,3 +91,26 @@ describe('the hooks', () => {
     assertRed(project.turnOnHooks(), /core\.hooksPath/);
   });
 });
+
+describe("the project's own hooks", () => {
+  const own = (...hooks) => project.write({ 'checks/own-hooks.json': JSON.stringify(hooks) });
+
+  test('stop a message and a file, and let the rest through', () => {
+    own({ when: 'commit-msg', stopWhen: '^wip\\b', message: 'Finish the step first.' }, { when: 'files', stopWhen: '\\.zip$', message: 'No archives.' });
+    project.git('add', '--all');
+    assertRed(commit('WIP double'), /Finish the step first[\s\S]*own-hooks\.json: WIP double/);
+    assertGreen(commit('Explain\n\nWip commits are stopped now.'));
+    project.write({ 'old.zip': 'x' });
+    project.git('add', '--all');
+    assertRed(commit('Add double'), /No archives[\s\S]*old\.zip/);
+    project.git('rm', '--quiet', '--cached', 'old.zip');
+    assertGreen(commit('Add double'));
+  });
+
+  test('say what is wrong when they cannot be used', () => {
+    for (const [hooks, reason] of [['[{ "when": "never" }]', /needs "when"/], ['[{ "when": "files", "stopWhen": "(", "message": "x" }]', /not a regular expression/], ['{ broken', /could not be read/]]) {
+      project.write({ 'checks/own-hooks.json': hooks });
+      assertRed(commit('Add double'), reason);
+    }
+  });
+});

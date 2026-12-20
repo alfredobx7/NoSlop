@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { ADD_TEST, assertGreen, assertRed, GOOD_CHANGE, OLD_CODE, sampleProject } from './sample-change.mjs';
+import { ADD_TEST, assertGreen, assertRed, FAKE_TOKEN, GOOD_CHANGE, OLD_CODE, sampleProject } from './sample-change.mjs';
 
 let project;
 
@@ -44,5 +44,30 @@ describe('only new errors stop', () => {
     project.git('rm', '--quiet', 'src/key.js');
     project.commit('Remove the key', GOOD_CHANGE);
     assertRed(project.check(), /src\/key\.js/);
+  });
+});
+
+describe('secrets and turned-off checks in the fast check', () => {
+  const OLD_LINE = `export const token = "${FAKE_TOKEN}";\n`;
+
+  beforeEach(() => {
+    project.git('switch', '--quiet', 'main');
+    project.commit('Old key', { 'src/key.js': OLD_LINE });
+    project.git('switch', '--quiet', '-C', 'feature');
+  });
+
+  test('an old one does not stop a change in the same file', () => {
+    project.write({ 'src/key.js': `export const one = 1;\n${OLD_LINE}` });
+    assertGreen(project.check('--fast'));
+  });
+
+  test('a new one next to the old one stops', () => {
+    project.write({ 'src/key.js': `${OLD_LINE}${OLD_LINE.replace('token', 'other')}` });
+    assertRed(project.check('--fast'), /src\/key\.js:2/);
+  });
+
+  test('the old one stops when it is copied to another file', () => {
+    project.write({ 'src/copy.js': OLD_LINE });
+    assertRed(project.check('--fast'), /src\/copy\.js:1/);
   });
 });
