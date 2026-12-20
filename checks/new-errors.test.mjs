@@ -71,3 +71,21 @@ describe('secrets and turned-off checks in the fast check', () => {
     assertRed(project.check('--fast'), /src\/copy\.js:1/);
   });
 });
+
+describe('files that git ignores', () => {
+  beforeEach(() => project.write({ '.gitignore': 'node_modules\n.tools\ngenerated/\n', 'generated/code.js': '// made by a tool\nexport const made = 1;\n' }));
+
+  test('do not stop the fast check', () => {
+    assertGreen(project.check('--fast'));
+  });
+
+  test('still stop it when they are in git anyway', () => {
+    project.git('add', '--force', 'generated/code.js');
+    assertRed(project.check('--fast'), /generated\/code\.js:1/);
+  });
+
+  test('do not hide a new file that git has not seen yet', () => {
+    project.write({ 'src/new.js': '// a comment\nexport const one = 1;\n' });
+    assertRed(project.check('--fast'), /src\/new\.js:1/);
+  });
+});

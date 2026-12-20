@@ -21,12 +21,19 @@ function asCheck(name, result, old, renames) {
   return { ...common, state, summary: `${plural(errors.added.length, 'new error')}, ${plural(warnings.added.length, 'new warning')}, ${known} old`, findings: [...errors.added, ...swapped, ...warnings.added] };
 }
 
+function onlyFilesInGit(repository, results) {
+  const known = new Set(repository.filesNow().map((file) => file.toLowerCase()));
+  const isKnown = ({ file }) => file === '(project)' || known.has(file.toLowerCase());
+  return new Map([...results].map(([name, result]) => [name, { ...result, findings: result.findings.filter(isKnown) }]));
+}
+
 export async function checkCode({ repository, settings, folder, base, changes, mode }) {
   const isFast = mode === 'fast';
   const waits = (name) => isFast && name === 'typescript' && isSplitProject(folder);
   const codeTools = settings.tools.filter((name) => name !== SECRETS && !waits(name));
   const secretSearch = settings.tools.includes(SECRETS) ? (isFast ? secretsInFiles(repository, changes) : secretsInHistory(repository, base, 'HEAD')) : null;
-  const results = await runTools(codeTools, folder, (work) => withCopyOf(repository, 'HEAD', settings.alsoCopy, work));
+  const found = await runTools(codeTools, folder, (work) => withCopyOf(repository, 'HEAD', settings.alsoCopy, work));
+  const results = isFast ? onlyFilesInGit(repository, found) : found;
   const secrets = await secretSearch;
   const newSecrets = secrets && isFast ? withoutOldSecrets(repository, base, changes, secrets) : secrets;
   const old = await oldFindings(repository, folder, base, codeTools.filter((name) => results.get(name).findings.length > 0), settings.alsoCopy);

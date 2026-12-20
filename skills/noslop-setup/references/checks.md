@@ -14,7 +14,11 @@ The checks run lint, types, secrets, the build and the tests. A push needs a gre
    - `--test-file` must start without a shell. For Vitest: `"node node_modules/vitest/vitest.mjs run"`.
    - `--tests` can be any command, such as `"pnpm vitest run"`.
    - Add `--claude` when the project is used with Claude Code, `--build "<command>"` when there is a build, and `--base main` when there is no GitHub repository.
+   - A project without `package.json` does not get one. The tools are then installed inside `.git`, so the project's own tools never see them.
    - It never changes a file that has other content. It lists those files, so show them to the user.
+   - Add `--own-check "<name>=<command>"` for a lint command that the project already has.
+   - Add `--own-hooks <folder>` when the project keeps git hooks in a folder.
+   - Add `--list` to see what would happen without writing anything.
 2. Run the commands it prints: install the packages, turn on the git hooks, and try a screenshot.
 3. If the screenshot works and the project has pages, set `"screenshots": true` in `checks/settings.json`. If it fails, leave it off and tell the user the reason.
 4. Adjust what the project needs:
@@ -37,6 +41,6 @@ If an error is not stopped, the setup is not done. Find out why.
 
 - What is stopped: commits and pushes to `main`, new errors, secrets, AI tools named as author, and pushes without a green check.
 - No comments in code, except `WHY:` with a reason and a link, a shebang line and license text.
-- Everyone who clones the project runs `pnpm install` and `node checks/hooks/turn-on.mjs` once. Write that in the README.
+- Everyone who clones the project installs its packages and runs `node checks/hooks/turn-on.mjs` once. If `checks/tools.json` exists, they also run `node checks/install-tools.mjs`. Write that in the README.
 - Hooks only protect this computer. On GitHub, the user turns on branch protection: **Settings**, **Rules**, **Rulesets**, **New branch ruleset**, set it to **Active**, choose the default branch, and turn on **Require a pull request before merging** and **Block force pushes**. Private repositories may need a paid plan.
 - If the project is on GitHub, offer Dependabot alerts. The user turns them on under **Settings**, **Advanced Security**.

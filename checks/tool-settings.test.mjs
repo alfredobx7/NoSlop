@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { CLEAN_FILES, STOPPED, WARNED } from './examples.mjs';
 import { runTool } from '../skills/noslop-setup/templates/shared/checks/tools.mjs';
 import { TOOL_NAMES } from '../skills/noslop-setup/templates/shared/checks/settings.mjs';
@@ -94,5 +96,18 @@ test('says so when TypeScript cannot check the project', async () => {
   } finally {
     unlinkInstalledTools(empty);
     rmSync(empty, { recursive: true, force: true });
+  }
+});
+
+test('the tools are found also where there is no git repository', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'noslop-no-git-'));
+  const places = pathToFileURL(join(TEMPLATES, 'shared', 'checks', 'tool-places.mjs')).href;
+  const code = `import { packageFolder } from ${JSON.stringify(places)}; console.log(packageFolder(${JSON.stringify(REPOSITORY_ROOT)}, '@biomejs/biome'));`;
+  try {
+    const { status, stdout, stderr } = spawnSync(process.execPath, ['--input-type=module', '--eval', code], { cwd: folder, encoding: 'utf8' });
+    assert.equal(status, 0, stderr);
+    assert.match(stdout, /biome/);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
   }
 });

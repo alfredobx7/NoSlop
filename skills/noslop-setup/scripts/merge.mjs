@@ -24,8 +24,9 @@ function write(value, old) {
 
 export function addLines(text, lines) {
   const old = text ?? '';
-  const has = new Set(old.split(/\r?\n/).map((line) => line.trim().replace(/^\//, '').replace(/\/$/, '')));
-  const missing = lines.filter((line) => !has.has(line.replace(/\/$/, '')));
+  const plain = (line) => line.trim().replace(/^\//, '').replace(/\/$/, '');
+  const has = new Set(old.split(/\r?\n/).map(plain));
+  const missing = lines.filter((line) => !has.has(plain(line)));
   return missing.length === 0 ? old : `${old}${old === '' || old.endsWith('\n') ? '' : '\n'}${missing.join('\n')}\n`;
 }
 

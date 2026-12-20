@@ -46,7 +46,7 @@ async function proveTests({ repository, settings, folder, base }, files) {
     const old = await runTestFiles(settings, oldFolder, files);
     const proofs = files.map((file) => {
       const before = old.get(file);
-      const output = `${file}\nWith the change (exit code ${now.get(file).exitCode}):\n${outputOf(now.get(file))}\nWithout the change (exit code ${before.exitCode}):\n${outputOf(before)}`;
+      const output = `${file}\nWith the change (exit code ${now.get(file).exitCode}, ${Math.round(now.get(file).seconds)} s):\n${outputOf(now.get(file))}\nWithout the change (exit code ${before.exitCode}, ${Math.round(before.seconds)} s):\n${outputOf(before)}`;
       return { file, command: now.get(file).command, problem: judge(settings.tests.file[0], now.get(file), before), onlyMissing: FILE_IS_MISSING.test(outputOf(before)), output };
     });
     return { proofs, oldBuildFailed: build !== null && build.exitCode !== 0 };
@@ -72,9 +72,11 @@ export async function checkProof(context, changes, noNewTest) {
   if (!base) {
     return skipped(NAME, command, 'there is no older code to compare with');
   }
+  const started = performance.now();
   const { proofs, oldBuildFailed } = await proveTests(context, tests);
+  const seconds = (performance.now() - started) / 1000;
   const weak = proofs.filter(({ problem }) => problem);
   const onlyMissing = proofs.filter((proof) => !proof.problem && proof.onlyMissing).length;
   const summary = `${proofs.length - weak.length} of ${plural(proofs.length, 'test file')} failed without the change${onlyMissing > 0 ? `, ${onlyMissing} only because something did not exist yet` : ''}`;
-  return { name: NAME, command: proofs.map((proof) => proof.command).join('\n'), state: weak.length > 0 ? 'failed' : oldBuildFailed ? 'warned' : 'passed', summary: oldBuildFailed ? `${summary}, but the old code could not be built, so this proves little` : summary, seconds: 0, exitCode: weak.length > 0 ? 1 : 0, findings: weak.map(({ file, problem }) => problemAs(problem, file)), output: proofs.map(({ output }) => output).join('\n\n') };
+  return { name: NAME, command: proofs.map((proof) => proof.command).join('\n'), state: weak.length > 0 ? 'failed' : oldBuildFailed ? 'warned' : 'passed', summary: oldBuildFailed ? `${summary}, but the old code could not be built, so this proves little` : summary, seconds, exitCode: weak.length > 0 ? 1 : 0, findings: weak.map(({ file, problem }) => problemAs(problem, file)), output: proofs.map(({ output }) => output).join('\n\n') };
 }

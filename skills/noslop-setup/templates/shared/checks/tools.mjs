@@ -1,23 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join, relative, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { run } from './process.mjs';
+import { packageFolder, privateToolsIfAny } from './tool-places.mjs';
 import { checkArguments, readFindings } from './typescript.mjs';
 
 const SUFFIX = process.platform === 'win32' ? '.exe' : '';
 const SCRIPTS = process.platform === 'win32' ? 'Scripts' : 'bin';
 
-const packageFolder = (project, name) => {
-  try {
-    return dirname(createRequire(join(project, 'package.json')).resolve(`${name}/package.json`));
-  } catch {
-    throw new Error(`${name} is not installed. Install the project's packages first.`);
-  }
-};
-
 function pythonTool(project, name) {
   const places = [join('.tools', name, 'bin'), join('.venv', SCRIPTS), join('venv', SCRIPTS)];
-  return places.map((place) => join(project, place, name + SUFFIX)).find(existsSync) ?? name;
+  return [...places.map((place) => join(project, place)), ...privateToolsIfAny().map((folder) => join(folder, name, 'bin'))].map((place) => join(place, name + SUFFIX)).find(existsSync) ?? name;
 }
 
 function parseJson(text) {
@@ -36,11 +28,11 @@ const TOOLS = {
     command: (project) => nodeTool(project, '@biomejs/biome', ['bin', 'biome'], 'lint', '--reporter=json', '--max-diagnostics=none', '.'),
     read: ({ stdout }) => {
       const { diagnostics } = parseJson(stdout);
-      const broken = diagnostics.find(({ category }) => /^(configuration|deserialize|plugin\/load)/.test(category ?? ''));
+      const broken = diagnostics.find(({ category, severity }) => ['error', 'fatal'].includes(severity) && /^(configuration|deserialize|plugin\/load)/.test(category ?? ''));
       if (broken) {
         throw new Error(broken.message);
       }
-      return diagnostics.map(({ location, category, message, severity }) => ({ file: location?.path, line: location?.start?.line, rule: category, message, stops: severity === 'error' }));
+      return diagnostics.filter(({ category }) => !/^(configuration|deserialize)/.test(category ?? '')).map(({ location, category, message, severity }) => ({ file: location?.path, line: location?.start?.line, rule: category, message, stops: severity === 'error' }));
     },
   },
   'ast-grep': {
