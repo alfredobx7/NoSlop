@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { KINDS } from './programs.mjs';
-import { planFiles, writeFiles } from './project-files.mjs';
+import { hasPrivateTools, needsOwnRuff, planFiles, settingsElsewhere, writeFiles } from './project-files.mjs';
 
 const HELP = `Usage: node add-checks.mjs --for web,typescript,python --tests "<command>" --test-file "<command>" [options]
 
@@ -15,10 +15,13 @@ Adds the NoSlop checks to a project. Files that already exist are never changed,
   --project <folder>      The default is the current folder.
   --base <branch>         What changes are compared with. The default is origin/main.
   --claude                Also add the hooks for Claude Code.
+  --own-check <n>=<c>     A lint command the project already has: "Project lint=npm run lint". Can be repeated.
+  --own-hooks <folder>    The project's own git hooks, such as .githooks. They run before ours.
+  --list                  Only show what would be added, extended or left alone.
   --screenshots           Visible changes need images. Try node checks/screenshot.mjs --test first.`;
 
 function readOptions() {
-  const { values } = parseArgs({ options: { for: { type: 'string' }, tests: { type: 'string' }, 'test-file': { type: 'string' }, build: { type: 'string' }, project: { type: 'string', default: '.' }, base: { type: 'string', default: 'origin/main' }, claude: { type: 'boolean' }, screenshots: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
+  const { values } = parseArgs({ options: { for: { type: 'string' }, tests: { type: 'string' }, 'test-file': { type: 'string' }, build: { type: 'string' }, project: { type: 'string', default: '.' }, base: { type: 'string', default: 'origin/main' }, claude: { type: 'boolean' }, 'own-check': { type: 'string', multiple: true, default: [] }, list: { type: 'boolean' }, 'own-hooks': { type: 'string' }, screenshots: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
   const kinds = values.for?.split(',') ?? [];
   const unknown = kinds.filter((kind) => !KINDS.includes(kind));
   if (values.help || kinds.length === 0 || !values.tests || !values['test-file'] || unknown.length > 0) {
@@ -31,24 +34,41 @@ function readOptions() {
   return { ...values, kinds, project };
 }
 
-function nextSteps({ project, kinds }) {
+const INSTALL = { 'package-lock.json': 'npm install', 'yarn.lock': 'yarn install', 'bun.lock': 'bun install', 'bun.lockb': 'bun install' };
+
+const installCommand = (project) => INSTALL[Object.keys(INSTALL).find((file) => existsSync(resolve(project, file)))] ?? 'pnpm install';
+
+function nextSteps(options) {
+  const { project, kinds } = options;
   const versions = JSON.parse(readFileSync(new URL('../templates/versions.json', import.meta.url), 'utf8'));
   return [
-    'pnpm install',
-    ...(kinds.includes('python') ? [`uv add --dev ruff==${versions.python.ruff}`] : []),
+    ...(existsSync(resolve(project, 'package.json')) ? [installCommand(project)] : []),
+    ...(hasPrivateTools(options) ? ['node checks/install-tools.mjs'] : []),
+    ...(kinds.includes('python') && !needsOwnRuff(options) ? [`${existsSync(resolve(project, 'poetry.lock')) ? 'poetry add --group dev' : 'uv add --dev'} ruff==${versions.python.ruff}`] : []),
     'node checks/hooks/turn-on.mjs',
     'node checks/screenshot.mjs --test',
   ].map((command) => `  ${command}`).join('\n').concat(`\n\nRun them in ${project}.`);
 }
 
+function shortList(files) {
+  const inChecks = files.filter((file) => file.startsWith('checks/'));
+  return [...files.filter((file) => !inChecks.includes(file)), ...(inChecks.length > 0 ? [`checks/ (${inChecks.length} files)`] : [])].map((file) => `  ${file}`).join('\n');
+}
+
 try {
   const options = readOptions();
-  const { written, kept } = writeFiles(options.project, planFiles(options));
-  console.log(`Added or extended ${written.length} files.`);
+  const { added, extended, kept } = writeFiles(options.project, planFiles(options), options.list);
+  console.log(`${options.list ? 'Would add' : 'Added'} ${added.length} files${options.list ? `:\n${shortList(added)}` : ''}\n${options.list ? 'Would add lines to' : 'Added lines to'}: ${extended.join(', ') || 'nothing'}`);
+  const elsewhere = settingsElsewhere(options);
+  if (elsewhere.length > 0) {
+    console.log(`\nThe project has its own settings for these tools, so ours were not added:\n${elsewhere.map(({ file, own }) => `  ${own} (instead of ${file})`).join('\n')}`);
+  }
   if (kept.length > 0) {
     console.log(`\nThese files already existed with other content and were not changed. Compare them with the templates and ask the user:\n${kept.map((file) => `  ${file}`).join('\n')}`);
   }
-  console.log(`\nNext, in this order:\n${nextSteps(options)}`);
+  if (!options.list) {
+    console.log(`\nNext, in this order:\n${nextSteps(options)}`);
+  }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

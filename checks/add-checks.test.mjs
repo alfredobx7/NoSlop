@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, test } from 'node:test';
 import { linkInstalledTools, REPOSITORY_ROOT, unlinkInstalledTools } from './templates.mjs';
 
 const SCRIPT = join(REPOSITORY_ROOT, 'skills', 'noslop-setup', 'scripts', 'add-checks.mjs');
+const WEB_PACKAGE = '{ "private": true }\n';
 const WEB = ['--for', 'web', '--tests', 'node --test', '--test-file', 'node --test'];
 
 let project;
@@ -14,6 +15,7 @@ let project;
 beforeEach(() => {
   project = mkdtempSync(join(tmpdir(), 'noslop-sample-'));
   execFileSync('git', ['init', '--quiet', '--initial-branch=main'], { cwd: project });
+  write('package.json', WEB_PACKAGE);
 });
 
 afterEach(() => rmSync(project, { recursive: true, force: true, maxRetries: 5 }));
@@ -90,9 +92,9 @@ describe('a project with files of its own', () => {
 
   test('is not changed the second time', () => {
     add(...WEB, '--claude');
-    const before = ['package.json', 'AGENTS.md', 'CLAUDE.md', '.gitignore', '.claude/settings.json'].map(read);
-    assert.match(add(...WEB, '--claude').output, /Added or extended 0 files/);
-    assert.deepEqual(['package.json', 'AGENTS.md', 'CLAUDE.md', '.gitignore', '.claude/settings.json'].map(read), before);
+    const before = ['package.json', 'AGENTS.md', 'CLAUDE.md', '.gitignore', '.gitattributes', '.claude/settings.json'].map(read);
+    assert.match(add(...WEB, '--claude').output, /Added 0 files\nAdded lines to: nothing/);
+    assert.deepEqual(['package.json', 'AGENTS.md', 'CLAUDE.md', '.gitignore', '.gitattributes', '.claude/settings.json'].map(read), before);
   });
 
   test('keeps a hook of its own next to ours, and its own attribution', () => {
@@ -166,4 +168,63 @@ test('the list of programs has everything the project needs in one go', () => {
 
 test('the list of programs refuses a kind it does not know', () => {
   assert.match(start(process.execPath, join(dirname(SCRIPT), 'check-computer.mjs'), '--for', 'typscript').output, /Unknown: typscript/);
+});
+
+test('a project without package.json does not get one, and its tools go inside .git', () => {
+  rmSync(join(project, 'package.json'));
+  write('requirements.txt', 'flask\n');
+  const { output } = add('--for', 'web,python', '--tests', 'python test.py', '--test-file', 'python');
+  assert.ok(!has('package.json') && !has('pnpm-workspace.yaml'));
+  const { npm, python } = JSON.parse(read('checks/tools.json'));
+  assert.deepEqual(Object.keys(npm).sort(), ['@ast-grep/cli', '@biomejs/biome', 'pyright']);
+  assert.deepEqual(Object.keys(python), ['ruff']);
+  assert.match(output, /node checks\/install-tools\.mjs/);
+  assert.doesNotMatch(output, /pnpm install|uv add/);
+});
+
+describe('settings that the project already has in another form', () => {
+  const ADD = { python: ['--for', 'python', '--tests', 'x', '--test-file', 'x'], web: WEB };
+  const CASES = [
+    ['python', 'pyproject.toml', '[tool.ruff.lint]\nselect = ["T201"]\n', 'ruff.toml'],
+    ['python', '.ruff.toml', '[lint]\nselect = ["T201"]\n', 'ruff.toml'],
+    ['python', 'pyproject.toml', '[tool.pyright]\nstrict = ["src"]\n', 'pyrightconfig.json'],
+    ['web', 'biome.jsonc', '{ "linter": { "rules": { "suspicious": { "noConsole": "error" } } } }\n', 'biome.json'],
+  ];
+
+  for (const [kind, file, text, ours] of CASES) {
+    test(`${file} is used, and ${ours} is not added`, () => {
+      write(file, text);
+      const { output } = add(...ADD[kind]);
+      assert.ok(!has(ours));
+      assert.equal(read(file), text);
+      assert.ok(output.includes(`${file} (instead of ${ours})`), output);
+    });
+  }
+
+  test('a pyproject.toml without these settings changes nothing', () => {
+    write('pyproject.toml', '[project]\nname = "mine"\n');
+    add(...ADD.python);
+    assert.ok(has('ruff.toml') && has('pyrightconfig.json'));
+  });
+
+  test("the project's own rule still stops after the setup", () => {
+    write('biome.jsonc', CASES[3][2]);
+    write('src/log.js', 'console.log(1);\n');
+    add(...WEB);
+    linkInstalledTools(project);
+    try {
+      const biome = join(REPOSITORY_ROOT, 'node_modules', '@biomejs', 'biome', 'bin', 'biome');
+      assert.match(start(process.execPath, biome, 'lint', 'src').output, /noConsole/);
+    } finally {
+      unlinkInstalledTools(project);
+    }
+  });
+});
+
+test('the package manager that the project uses is kept', () => {
+  write('package-lock.json', '{}');
+  write('poetry.lock', '');
+  const { output } = add('--for', 'web,python', '--tests', 'x', '--test-file', 'x');
+  assert.match(output, /npm install[\s\S]*poetry add --group dev ruff/);
+  assert.ok(!has('pnpm-workspace.yaml'));
 });

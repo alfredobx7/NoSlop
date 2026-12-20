@@ -1,6 +1,7 @@
 export const SETTINGS_FILE = 'checks/settings.json';
 export const TOOL_NAMES = ['biome', 'ast-grep', 'typescript', 'pyright', 'ruff', 'gitleaks'];
 
+const FOLDER_INSIDE = /^(?!\.git(\/|$))(?!\.\.?(\/|$))[\w.-]+(\/(?!\.\.?(\/|$))[\w.-]+)*$/;
 const MINUTES_IN_A_DAY = 1440;
 
 const DEFAULTS = {
@@ -10,6 +11,8 @@ const DEFAULTS = {
   settingsFiles: '(^|/)(biome\\.jsonc?|ruff\\.toml|\\.ruff\\.toml|pyproject\\.toml|pyrightconfig\\.json|tsconfig[^/]*\\.json|sgconfig\\.yml|\\.?gitleaks\\.toml|\\.gitleaksignore|eslint\\.config\\.[^/]+)$|^(\\.githooks|\\.github/workflows)/',
   build: null,
   alsoCopy: [],
+  ownChecks: [],
+  ownHooks: null,
   openLog: true,
   mostMinutes: 30,
   screenshots: false,
@@ -44,6 +47,12 @@ export function readSettings(text) {
   const settings = { ...DEFAULTS, ...given, tests: { ...given.tests, atOnce } };
   if (typeof settings.mostMinutes !== 'number' || !(settings.mostMinutes > 0 && settings.mostMinutes <= MINUTES_IN_A_DAY)) {
     throw new SettingsError(`"mostMinutes" in ${SETTINGS_FILE} is how long one command may run. It must be a number above 0, and at most ${MINUTES_IN_A_DAY}.`);
+  }
+  if (!Array.isArray(settings.ownChecks) || !settings.ownChecks.every((check) => typeof check?.name === 'string' && typeof check?.command === 'string')) {
+    throw new SettingsError(`"ownChecks" in ${SETTINGS_FILE} is a list, where each entry has "name" and "command".`);
+  }
+  if (settings.ownHooks !== null && (typeof settings.ownHooks !== 'string' || !FOLDER_INSIDE.test(settings.ownHooks))) {
+    throw new SettingsError(`"ownHooks" in ${SETTINGS_FILE} is a folder inside the project, such as .githooks.`);
   }
   const matcher = (name) => {
     const pattern = new RegExp(settings[name]);

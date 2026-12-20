@@ -17,10 +17,27 @@ function filesIn(folder) {
   return paths.map((path) => ({ file: relative(root, path).replaceAll('\\', '/'), change: () => readFileSync(path, 'utf8'), isWhole: true }));
 }
 
-function settingsFor({ kinds, tests, 'test-file': testFile, build, base, screenshots }) {
-  const tools = [...new Set([...kinds.flatMap((kind) => TOOLS[kind]), 'ast-grep', 'gitleaks'])];
-  return { base, tools, tests: { all: tests, file: testFile.split(' ') }, ...(build ? { build } : {}), screenshots: Boolean(screenshots) };
+function readOwnCheck(text) {
+  const [name, ...command] = text.split('=');
+  if (!name.trim() || command.join('=').trim() === '') {
+    throw new Error('Write --own-check "<name>=<command>", such as "Project lint=npm run lint".');
+  }
+  return { name: name.trim(), command: command.join('=').trim() };
 }
+
+function settingsFor({ 'own-check': ownChecks, 'own-hooks': ownHooks, kinds, tests, 'test-file': testFile, build, base, screenshots }) {
+  const tools = [...new Set([...kinds.flatMap((kind) => TOOLS[kind]), 'ast-grep', 'gitleaks'])];
+  return { base, tools, tests: { all: tests, file: testFile.split(' ') }, ...(build ? { build } : {}), ...(ownHooks ? { ownHooks } : {}), ...(ownChecks.length > 0 ? { ownChecks: ownChecks.map(readOwnCheck) } : {}), screenshots: Boolean(screenshots) };
+}
+
+const has = ({ project }, file) => existsSync(join(project, file));
+
+const PYTHON_LOCKS = ['uv.lock', 'poetry.lock'];
+const NODE_LOCKS = ['package-lock.json', 'yarn.lock', 'bun.lock', 'bun.lockb'];
+
+export const needsOwnRuff = (options) => options.kinds.includes('python') && !PYTHON_LOCKS.some((file) => has(options, file));
+
+export const hasPrivateTools = (options) => !has(options, 'package.json') || needsOwnRuff(options);
 
 function targetOf(path) {
   const isLink = lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink();
@@ -36,17 +53,35 @@ function isSameFile(project, ...names) {
   return Boolean(one && two) && one.ino === two.ino && one.dev === two.dev;
 }
 
+const SAME_SETTINGS = {
+  'ruff.toml': [['.ruff.toml'], ['pyproject.toml', /^\[tool\.ruff/m]],
+  'biome.json': [['biome.jsonc'], ['.biome.json'], ['.biome.jsonc']],
+  'pyrightconfig.json': [['pyproject.toml', /^\[tool\.pyright/m]],
+};
+
+function ownSettingsFor(options, file) {
+  const isOwn = ([name, pattern]) => has(options, name) && (!pattern || pattern.test(readFileSync(join(options.project, name), 'utf8')));
+  return (SAME_SETTINGS[file] ?? []).find(isOwn)?.[0] ?? null;
+}
+
+export const settingsElsewhere = (options) => Object.keys(SAME_SETTINGS).map((file) => ({ file, own: ownSettingsFor(options, file) })).filter(({ own }) => own !== null);
+
 export function planFiles(options) {
   const settings = settingsFor(options);
-  const versions = JSON.parse(readTemplate('versions.json')).npm;
+  const { npm: versions, python } = JSON.parse(readTemplate('versions.json'));
   const packages = Object.fromEntries(settings.tools.filter((tool) => PACKAGES[tool]).map((tool) => [PACKAGES[tool], versions[PACKAGES[tool]]]));
+  const own = { ...(has(options, 'package.json') ? {} : { npm: packages }), ...(needsOwnRuff(options) ? { python } : {}) };
   const folders = [...new Set(['shared', ...options.kinds.flatMap((kind) => FOLDERS[kind])])];
   return [
-    ...folders.flatMap(filesIn),
+    ...folders.flatMap(filesIn).filter(({ file }) => ownSettingsFor(options, file) === null),
     { file: 'checks/settings.json', change: () => `${JSON.stringify(settings, null, 2)}\n`, isWhole: true },
-    { file: 'package.json', change: (text) => addPackages(text, packages) },
-    { file: 'pnpm-workspace.yaml', change: () => readTemplate('pnpm', 'pnpm-workspace.yaml'), isWhole: true },
+    ...(own.npm ? [] : [
+      { file: 'package.json', change: (text) => addPackages(text, packages) },
+      ...(NODE_LOCKS.some((file) => has(options, file)) ? [] : [{ file: 'pnpm-workspace.yaml', change: () => readTemplate('pnpm', 'pnpm-workspace.yaml'), isWhole: true }]),
+    ]),
+    ...(hasPrivateTools(options) ? [{ file: 'checks/tools.json', change: () => `${JSON.stringify(own, null, 2)}\n`, isWhole: true }] : []),
     { file: '.gitignore', change: (text) => addLines(text, IGNORED) },
+    { file: '.gitattributes', change: (text) => addLines(text, ['/checks/** text eol=lf']) },
     { file: 'AGENTS.md', change: (text) => addRules(text, readTemplate('rules', 'AGENTS.md')) },
     ...(options.claude ? [
       { file: '.claude/settings.json', change: (text) => addClaudeSettings(text, readTemplate('claude', '.claude', 'settings.json')) },
@@ -70,18 +105,18 @@ function checkFolders(project, files) {
   }
 }
 
-export function writeFiles(project, files) {
+export function writeFiles(project, files, onlyList = false) {
   checkFolders(project, files);
   const planned = files.map(({ file, change, isWhole }) => {
     const path = join(project, file);
     const old = existsSync(path) ? readFileSync(path, 'utf8') : null;
     const text = change(old);
-    return { file, path, text, isSame: old !== null && sameText(old, text), isKept: Boolean(isWhole) && old !== null && !sameText(old, text) };
+    return { file, path, text, isNew: old === null, isSame: old !== null && sameText(old, text), isKept: Boolean(isWhole) && old !== null && !sameText(old, text) };
   });
   const toWrite = planned.filter(({ isSame, isKept }) => !isSame && !isKept);
-  for (const { path, text } of toWrite) {
+  for (const { path, text } of onlyList ? [] : toWrite) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, text);
   }
-  return { written: toWrite.map(({ file }) => file), kept: planned.filter(({ isKept }) => isKept).map(({ file }) => file) };
+  return { added: toWrite.filter(({ isNew }) => isNew).map(({ file }) => file), extended: toWrite.filter(({ isNew }) => !isNew).map(({ file }) => file), kept: planned.filter(({ isKept }) => isKept).map(({ file }) => file) };
 }

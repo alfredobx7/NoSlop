@@ -6,7 +6,7 @@ import { copyFiles, readJson, writeWhole } from './files.mjs';
 import { withoutCode } from './findings.mjs';
 import { runTools } from './run-tools.mjs';
 
-const TOOL_SETTINGS = ['biome.json', 'sgconfig.yml', 'tsconfig.json', 'pyrightconfig.json', 'ruff.toml', 'gitleaks.toml', 'checks'];
+const TOOL_SETTINGS = ['biome.json', 'biome.jsonc', '.biome.json', '.biome.jsonc', '.ruff.toml', 'pyproject.toml', 'sgconfig.yml', 'tsconfig.json', 'pyrightconfig.json', 'ruff.toml', 'gitleaks.toml', 'checks'];
 const LOCK_FILES = ['package.json', 'pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'bun.lock', 'uv.lock', 'requirements.txt'];
 
 const filesIn = (folder) => readdirSync(folder, { recursive: true, withFileTypes: true })

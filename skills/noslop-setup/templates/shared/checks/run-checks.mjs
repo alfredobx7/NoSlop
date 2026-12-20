@@ -2,6 +2,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { checkCode } from './code-checks.mjs';
 import { withCopyOf } from './code-copy.mjs';
 import { thingsToLookAt } from './look-at.mjs';
+import { runOwnCheck } from './own-checks.mjs';
 import { run } from './process.mjs';
 import { checkProof } from './proof.mjs';
 import { outputOf, problemAs, skipped } from './results.mjs';
@@ -39,6 +40,7 @@ async function runFull(context, changes, noNewTest, onProgress) {
   return withCopyOf(repository, 'HEAD', settings.alsoCopy, async (folder) => {
     const slow = [
       ...(settings.build ? [['Build', settings.build, () => checkCommand('Build', settings.build, folder, settings)]] : []),
+      ...settings.ownChecks.map((check) => [check.name, check.command, () => runOwnCheck(context, check)]),
       ['Tests', settings.tests.all, () => checkCommand('Tests', settings.tests.all, folder, settings)],
       [PROOF, settings.tests.file.join(' '), () => checkProof({ ...context, folder }, changes, noNewTest)],
     ];

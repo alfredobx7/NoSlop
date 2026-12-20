@@ -66,6 +66,10 @@ export class Repository {
     return this.git('status', '--porcelain', '--untracked-files=all') === '';
   }
 
+  filesNow() {
+    return lines(this.git('ls-files', '--cached', '--others', '--exclude-standard', '-z'));
+  }
+
   filesIn(revision) {
     return lines(this.git('ls-tree', '-r', '-z', '--name-only', revision));
   }
