@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { assertGreen, FAKE_TOKEN, GOOD_CHANGE, sampleProject } from './sample-change.mjs';
+import { assertGreen, FAKE_TOKEN, GOOD_CHANGE, HOLLOW_TEST, sampleProject } from './sample-change.mjs';
 
 const LATEST = '.checks/latest.html';
-const greenList = (project) => project.read(LATEST).split('<h2>Green branches</h2>')[1]?.split('</ul>')[0] ?? '';
+const branchText = (project, name) => [...project.read(LATEST).split('</nav>')[0].matchAll(/<a href[\s\S]*?<\/a>/g)].map(([link]) => link).find((link) => [`<small>${name}<`, `<small>${name},`].some((start) => link.includes(start)))?.replace(/<[^>]+>/g, ' ') ?? '';
 
 let project;
 
@@ -15,28 +16,102 @@ beforeEach(() => {
 
 afterEach(() => project.remove());
 
-describe('green branches', () => {
-  test('a branch with a secret in its history is not listed', () => {
+describe('the branch list', () => {
+  test('a branch with new commits is not shown as passed', () => {
     project.commit('Add double', GOOD_CHANGE);
     assertGreen(project.check());
-    assert.match(greenList(project), /feature/);
+    assert.match(branchText(project, 'feature'), /Passed, \d{4}-/);
     project.commit('Add a key', { 'src/key.js': `export const token = "${FAKE_TOKEN}";\n` });
     rmSync(join(project.folder, 'src', 'key.js'));
     project.commit('Remove it');
     project.check('--fast');
-    assert.equal(greenList(project), '');
+    assert.match(branchText(project, 'feature'), /New commits since the check/);
+    assert.doesNotMatch(branchText(project, 'feature'), /Passed/);
+  });
+
+  test('a branch is not shown as passed while another one is checked, or when it is deleted', () => {
+    project.commit('Add double', GOOD_CHANGE);
+    assertGreen(project.check());
+    project.commit('More', { 'README.md': '# Hi\n' });
+    project.git('switch', '--quiet', '--create', 'second', 'main');
+    const seen = join(project.temporary, 'seen.html');
+    project.changeSettings({ tests: { all: `node -e "require('fs').copyFileSync(process.env.PAGE, process.env.SEEN)"`, file: ['node', '--test'] } });
+    project.commit('Second');
+    assertGreen(project.checkWith({ PAGE: join(project.folder, LATEST), SEEN: seen }));
+    assert.match(readFileSync(seen, 'utf8').split('</nav>')[0], /<small>feature<\/small><small>New commits since the check/);
+    project.git('branch', '--quiet', '-D', 'feature');
+    project.check('--fast');
+    assert.match(branchText(project, 'feature'), /Branch deleted/);
+    project.changeSettings({ base: 'origin/trunk' });
+    project.commit('Broken base');
+    project.check();
+    assert.match(branchText(project, 'feature'), /Branch deleted/);
   });
 
   test('a stack of three names the nearest branch', () => {
     for (const name of ['one', 'two', 'three']) {
       project.git('switch', '--quiet', '--create', name);
-      project.commit(name, { ...GOOD_CHANGE, [`${name}.md`]: `# ${name}\n` });
+      project.commit(`Part ${name}`, { ...GOOD_CHANGE, [`${name}.md`]: `# ${name}\n` });
       assertGreen(project.check());
     }
-    const list = greenList(project);
-    assert.match(list, /three \(\w{7}\) builds on two/);
-    assert.match(list, /two \(\w{7}\) builds on one/);
-    assert.match(list, /one \(\w{7}\)<\/li>/);
+    assert.match(branchText(project, 'three'), /Part three[\s\S]*builds on two/);
+    assert.match(branchText(project, 'two'), /builds on one/);
+    assert.doesNotMatch(branchText(project, 'one'), /builds on/);
+  });
+});
+
+describe('what a check looked at', () => {
+  const page = () => project.read(LATEST);
+
+  test('every file, the tools that read it, and what each test contains', () => {
+    project.commit('Add double', { ...GOOD_CHANGE, 'notes.txt': 'Hi\n' });
+    assertGreen(project.check());
+    assert.match(page(), /added<\/span><span class="name code">src\/double\.js<\/span><span class="side">Biome, ast-grep, gitleaks</);
+    assert.match(page(), /notes\.txt<\/span><span class="side">gitleaks</);
+    const tests = page().split('id="tests"')[1];
+    assert.match(tests, /test\/double\.test\.js<\/span><span class="side">Fails without the change<[\s\S]*<li>doubles<\/li>[\s\S]*assert\.equal\(double\(2\), 4\)/);
+    assert.match(tests, /From before[\s\S]*test\/add\.test\.js/);
+  });
+
+  test('a test that proves nothing says why', () => {
+    project.commit('Hollow', { ...GOOD_CHANGE, 'test/double.test.js': HOLLOW_TEST });
+    project.check();
+    assert.match(page().split('id="tests"')[1], /Proves nothing<[\s\S]*Why it proves nothing[\s\S]*passes without the change/);
+  });
+
+  test('says when the tests did not run', () => {
+    project.commit('Add double', { ...GOOD_CHANGE, 'src/double.js': `// twice\n${GOOD_CHANGE['src/double.js']}` });
+    project.check();
+    const tests = page().split('id="tests"')[1];
+    assert.match(tests, /The tests did not run, because an earlier check stopped/);
+    assert.doesNotMatch(tests, /test files that ran|also run on the old code/);
+  });
+
+  test('does not say that a test also ran on the old code when the tests failed', () => {
+    project.commit('Add double', { ...GOOD_CHANGE, 'test/double.test.js': GOOD_CHANGE['test/double.test.js'].replace('4', '5') });
+    project.check();
+    assert.match(page(), /test files that ran/);
+    assert.doesNotMatch(page(), /also run on the old code/);
+  });
+
+  test('a private key in a long test is hidden, also where the test is cut', () => {
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+    const filler = 'export const filler = 1;\n';
+    const start = filler.replace('filler', 'a0') + Array.from({ length: 2360 }, (_, index) => `const a${index + 1} = 1;\n`).join('');
+    const long = `${start.slice(0, 59_200)}\nconst key = \`${privateKey}\`;\nconsole.log(key.length);\n${GOOD_CHANGE['test/double.test.js'].replaceAll('import', '\nimport')}`;
+    project.commit('Add double', { ...GOOD_CHANGE, 'test/double.test.js': long });
+    project.check();
+    const lines = privateKey.split('\n').filter((line) => line.length === 64);
+    assert.ok(lines.length > 20 && page().includes('const a100 = 1;'));
+    assert.ok(!lines.some((line) => page().includes(line)));
+  });
+
+  test('a secret in a test is hidden', () => {
+    project.commit('Add double', { ...GOOD_CHANGE, 'test/double.test.js': `${GOOD_CHANGE['test/double.test.js']}\nexport const token = "${FAKE_TOKEN}";\n` });
+    project.check();
+    for (const text of [page(), ...project.files('.checks/runs').map((file) => project.read(file))]) {
+      assert.ok(!text.includes(FAKE_TOKEN));
+    }
   });
 });
 

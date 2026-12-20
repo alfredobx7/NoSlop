@@ -1,7 +1,8 @@
 {
   "base": "origin/main",
   "tools": ["gitleaks"],
-  "tests": { "all": "pnpm lint && pnpm test", "file": ["node", "--test"], "atOnce": 4 },
+  "ownChecks": [{ "name": "ESLint", "command": "pnpm lint" }],
+  "tests": { "all": "pnpm test", "file": ["node", "--test"], "atOnce": 4 },
   "alsoCopy": [".tools"],
   "screenshots": true
 }

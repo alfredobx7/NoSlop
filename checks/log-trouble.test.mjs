@@ -42,7 +42,7 @@ describe('trouble with the log never changes the result', () => {
   test('an old run file that is not complete', () => {
     project.write({ '.checks/runs/2020-01-01T00-00-00.json': '{ "started": "2020-01-01T00:00:00Z" }' });
     project.check('--fast');
-    assert.match(project.read(LATEST), /href="runs\/2020-01-01T00-00-00\.html"/);
+    assert.doesNotMatch(project.read(LATEST), /2020-01-01T00-00-00/);
     assert.doesNotMatch(project.read(LATEST), /undefined/);
   });
 });
@@ -59,6 +59,6 @@ describe('two checks at once', () => {
     const pages = JSON.parse(readFileSync(seen, 'utf8'));
     assert.equal(pages.length, 2);
     assert.match(pages[0], /http-equiv="refresh"[\s\S]*Checks are running[\s\S]*Run it again/);
-    assert.match(pages[1], /Fast check passed/);
+    assert.match(pages[1], /Commit check passed/);
   });
 });
