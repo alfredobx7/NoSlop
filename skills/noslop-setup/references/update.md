@@ -1,0 +1,20 @@
+# Update or remove the checks
+
+The checks in a project are copies. Updating NoSlop itself does not change them.
+
+## Update
+
+1. The user runs the install command again, so this skill is the newest version. If there are uncommitted files, they are committed first.
+2. Make a branch, such as `update-checks`.
+3. Run `node <this skill's folder>/scripts/update-checks.mjs`. It replaces our files in `checks/`. It keeps `settings.json`, `own-hooks.json` and the project's own rules.
+4. Run `git diff`. If the project had changed one of our files, show the user what was replaced.
+5. If `package.json` or `pyproject.toml` lists the tools, compare their versions with `templates/versions.json` in this skill. Show the user the differences, and update and install only after a yes.
+6. Run `node checks/hooks/turn-on.mjs`, commit, and run `node checks/check.mjs`.
+
+## Remove
+
+Do it in this order, because the hooks stop every commit when `checks/` is gone:
+
+1. Delete `pre-commit`, `pre-merge-commit`, `commit-msg` and `pre-push` in git's hooks folder (`git rev-parse --git-common-dir`, then `hooks/`), but only files that contain `NoSlop`. With Husky, delete the `git-hook.mjs` lines in `.husky/` instead. Everyone else with a clone must do the same before they pull the removal. If the project has its own hooks in a folder, turn them on again: `git config core.hooksPath <folder>`.
+2. Delete the `claude-hook.mjs` entries in `.claude/settings.json` and the NoSlop block in `AGENTS.md`.
+3. Delete `checks/` and the settings files that were added, after the user has seen the list. Also remove the `check` script and the tools that were added to `package.json`.

@@ -228,3 +228,42 @@ test('the package manager that the project uses is kept', () => {
   assert.match(output, /npm install[\s\S]*poetry add --group dev ruff/);
   assert.ok(!has('pnpm-workspace.yaml'));
 });
+
+describe('updating the checks', () => {
+  const update = () => start(process.execPath, join(dirname(SCRIPT), 'update-checks.mjs'));
+
+  test('replaces our files and keeps everything of the project', () => {
+    add(...WEB, '--tests', 'node --test mine');
+    write('checks/check.mjs', 'old');
+    write('checks/rules/mine.yml', 'id: mine\n');
+    write('checks/own-hooks.json', '[]');
+    write('biome.json', '{ "mine": true }\n');
+    rmSync(join(project, 'checks', 'verify.mjs'));
+    const { status, output } = update();
+    assert.equal(status, 0, output);
+    assert.match(output, /Updated 2 files/);
+    assert.match(read('checks/check.mjs'), /Usage: node checks\/check\.mjs/);
+    assert.match(read('checks/settings.json'), /node --test mine/);
+    assert.deepEqual([read('checks/rules/mine.yml'), read('checks/own-hooks.json'), read('biome.json')], ['id: mine\n', '[]', '{ "mine": true }\n']);
+    assert.match(update().output, /already up to date/);
+  });
+
+  test('gives the listed tools their new versions', () => {
+    rmSync(join(project, 'package.json'));
+    add(...WEB);
+    const newest = read('checks/tools.json');
+    write('checks/tools.json', newest.replace(/"@biomejs\/biome": "[^"]+"/, '"@biomejs/biome": "1.0.0"'));
+    assert.match(update().output, /install-tools\.mjs/);
+    assert.equal(read('checks/tools.json'), newest);
+    const chosen = newest.replace(/"@biomejs\/biome": "[^"]+"/, '"@biomejs/biome": "99.10.0"');
+    write('checks/tools.json', chosen);
+    update();
+    assert.equal(read('checks/tools.json'), chosen);
+  });
+
+  test('refuses a project without the checks', () => {
+    const { status, output } = update();
+    assert.equal(status, 1);
+    assert.match(output, /does not have the NoSlop checks/);
+  });
+});
