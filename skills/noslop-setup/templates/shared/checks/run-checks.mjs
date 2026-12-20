@@ -6,6 +6,7 @@ import { runOwnCheck } from './own-checks.mjs';
 import { run } from './process.mjs';
 import { checkProof } from './proof.mjs';
 import { outputOf, problemAs, skipped } from './results.mjs';
+import { filesIn, testsIn } from './run-details.mjs';
 import { toolTitle } from './tools.mjs';
 
 const LAST_LINES = 40;
@@ -68,5 +69,6 @@ export async function runChecks(repository, settings, { mode, noNewTest, onProgr
     ...(settings.alsoCopy.length > 0 ? [`These files are outside git and were copied in: ${settings.alsoCopy.join(', ')}`] : []),
     ...(base ? thingsToLookAt(repository, settings, base, changes) : []),
   ];
-  return { checks, lookAt, base, comparedWith: base ? `${settings.base} (${base.slice(0, 7)})` : 'nothing, this is the first code' };
+  const details = { files: filesIn(settings, changes), tests: includeUncommitted ? null : testsIn(repository, settings, changes, 'HEAD', checks.find(({ proofs }) => proofs)?.proofs) };
+  return { checks, lookAt, base, ...details, comparedWith: base ? `${settings.base} (${base.slice(0, 7)})` : 'nothing, this is the first code' };
 }

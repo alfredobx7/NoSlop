@@ -75,12 +75,18 @@ Old lint and type errors stop nothing, but the build and all tests must pass. Th
 
 | When | What happens |
 |---|---|
-| Every commit | Fast checks of lint, types and secrets. Nothing is committed to `main`, and no AI tool is named as author. |
-| Before a push | `node checks/check.mjs` runs every check, the build and all tests on a clean copy of the commit. New tests also run on the old code, where they must fail. |
+| Every commit | The commit check: lint, types and secrets. Nothing is committed to `main`, and no AI tool is named as author. |
+| Before a push | The push check: `node checks/check.mjs` runs the same, the build and all tests on a clean copy of the commit. New tests also run on the old code, where they must fail. |
 | At the push | Git stops it if that exact commit is not green, or if it goes to `main`. |
 | Pull request | `node checks/pr.mjs` checks the description, pushes the branch to GitHub and fills in the test results. Only you merge. |
 
-The log page opens in your browser when the full check starts. It shows every check with its errors and full output, so you do not have to trust the agent's summary. It is saved in `.checks/`, which git ignores.
+**The dashboard** shows every branch with its title, time and result. Choose one to see which lint, type and secret checks ran, every file in the change, and what each test contains. It opens by itself when the check before a push starts. Open it yourself with:
+
+```bash
+node checks/dashboard.mjs
+```
+
+It runs on http://localhost:4747, only on your computer, and uses no AI. Everything is saved in `.checks/`, which git ignores.
 
 **What it needs:** [Node.js](https://nodejs.org) 22 or later, git, [pnpm](https://pnpm.io) and [gitleaks](https://github.com/gitleaks/gitleaks) 8.19 or later. Python projects also need Python and [uv](https://docs.astral.sh/uv/). Screenshots need Chrome or Edge. The skill lists what is missing and installs it after your yes. The [GitHub CLI](https://cli.github.com) is optional. Without it you get a link where the pull request is filled in.
 

@@ -70,7 +70,7 @@ The lint config enforces these, with error messages that say what to do instead:
 
 `templates/shared/checks/` also holds the check command that projects run. Its tests make a small git project and run the real command. Before you change it, read `checks/false-green.test.mjs`: every case there once gave a green result that was wrong.
 
-The log page is in `templates/shared/checks/log-page/`. Text from code and tools reaches it only through the `html` helper in `page.mjs`, which escapes everything. The page must be readable without JavaScript and must load nothing from the network.
+The dashboard is `templates/shared/checks/dashboard.mjs`, and its page is in `log-page/`. Text from code and tools reaches the page only through the `html` helper in `html.mjs`, which escapes everything. The page must be readable without JavaScript and must load nothing from the network.
 
 The hooks are in `templates/shared/checks/hooks/`. `turn-on.mjs` puts the git hooks in git's own hooks folder, so they work for every agent, branch and worktree. `claude-hook.mjs` is only for Claude Code: it stops code edits until pstack is read, and it asks for a green check before a turn ends.
 

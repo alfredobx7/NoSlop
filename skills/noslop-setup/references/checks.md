@@ -39,6 +39,7 @@ If an error is not stopped, the setup is not done. Find out why.
 
 ## Tell the user
 
+- The dashboard: `node checks/dashboard.mjs`. It shows every branch, what was checked, the files and the tests.
 - What is stopped: commits and pushes to `main`, new errors, secrets, AI tools named as author, and pushes without a green check.
 - No comments in code, except `WHY:` with a reason and a link, a shebang line and license text.
 - Everyone who clones the project installs its packages and runs `node checks/hooks/turn-on.mjs` once. If `checks/tools.json` exists, they also run `node checks/install-tools.mjs`. Write that in the README.

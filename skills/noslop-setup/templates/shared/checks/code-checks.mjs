@@ -39,5 +39,5 @@ export async function checkCode({ repository, settings, folder, base, changes, m
   const old = await oldFindings(repository, folder, base, codeTools.filter((name) => results.get(name).findings.length > 0), settings.alsoCopy);
   const renames = new Map(changes.filter(({ status }) => status === 'R').map(({ from, file }) => [from, file]));
   const hide = hideSecrets(repository, folder, secrets?.findings ?? []);
-  return settings.tools.map((name) => (waits(name) ? skipped(toolTitle(name), 'tsc --build', 'runs in the full check, because the project is split in parts') : hide(asCheck(name, name === SECRETS ? newSecrets : results.get(name), old.get(name) ?? [], renames))));
+  return settings.tools.map((name) => (waits(name) ? skipped(toolTitle(name), 'tsc --build', 'runs in the push check, because the project is split in parts') : hide(asCheck(name, name === SECRETS ? newSecrets : results.get(name), old.get(name) ?? [], renames))));
 }

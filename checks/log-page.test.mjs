@@ -21,7 +21,7 @@ describe('the page for a finished check', () => {
     project.commit('Add double', { ...GOOD_CHANGE, 'src/double.js': `// twice\n${DOUBLE}` });
     project.check();
     const text = asText(project.read(PAGE));
-    for (const expected of ['Add double', 'Do not push', 'src/double.js:1', 'rename the variable', '// twice', 'scan --json=compact', 'Exit code', 'Skipped', 'node checks/check.mjs']) {
+    for (const expected of ['Add double', 'Do not push', 'src/double.js:1', 'rename the variable', '// twice', 'scan --json=compact', 'exit code 1', 'did not run', 'node checks/check.mjs']) {
       assert.ok(text.includes(expected), `"${expected}" is missing`);
     }
   });
@@ -66,11 +66,26 @@ describe('earlier checks', () => {
     project.check();
     project.commit('Fix', GOOD_CHANGE);
     project.check();
-    const links = [...project.read(PAGE).matchAll(/href="(runs\/[^"]+)"/g)].map(([, link]) => link);
+    const links = [...project.read(PAGE).split('<aside')[1].matchAll(/href="(runs\/[^"]+)"/g)].map(([, link]) => link);
     assert.equal(links.length, 2);
     const first = project.read(`.checks/${links[1]}`);
     assert.match(asText(first), /Do not push/);
-    assert.match(first, /href="\.\.\/latest\.html"/);
+    assert.ok(first.includes(`href="${links[0].replace('runs/', '')}"`), 'no link to the newer check');
+  });
+
+  test('the last push check of every branch is kept', () => {
+    project.commit('Add double', GOOD_CHANGE);
+    project.check();
+    const [kept] = project.files('.checks/runs').filter((name) => name.endsWith('.json'));
+    const old = JSON.parse(project.read(kept));
+    const write = (id, changes) => project.write({ [`.checks/runs/${id}.json`]: JSON.stringify({ ...old, ...changes }) });
+    write('2020-01-01T00-00-00-a', { branch: 'quiet', started: '2020-01-01T00:00:00Z' });
+    write('2020-01-01T00-00-00-b', { branch: 'quiet', started: '2020-01-01T00:00:00Z', mode: 'fast' });
+    Array.from({ length: 25 }, (_, index) => write(`2021-01-01T00-00-${String(index).padStart(2, '0')}`, { mode: 'fast', started: '2021-01-01T00:00:00Z' }));
+    project.check('--fast');
+    const names = project.files('.checks/runs').join(' ');
+    assert.ok(names.includes('2020-01-01T00-00-00-a.json') && names.includes('2020-01-01T00-00-00-a.html'));
+    assert.ok(!names.includes('2020-01-01T00-00-00-b'));
   });
 
   test('pages are removed together with their runs', () => {
@@ -79,6 +94,9 @@ describe('earlier checks', () => {
     const names = project.files('.checks/runs');
     assert.equal(names.filter((name) => name.endsWith('.json')).length, 20);
     assert.equal(names.filter((name) => name.endsWith('.html')).length, 20);
+    for (const [, link] of project.read(PAGE).matchAll(/href="(runs\/[^"]+)"/g)) {
+      assert.ok(names.includes(`.checks/${link}`), link);
+    }
   });
 });
 
@@ -94,7 +112,7 @@ describe('while the check runs', () => {
     assert.ok(existsSync(seen), 'the page was not opened');
     const html = readFileSync(during, 'utf8');
     assert.match(html, /http-equiv="refresh"/);
-    assert.match(asText(html), /Checks are running[\s\S]*Passed[\s\S]*Running\s+Tests/);
+    assert.match(html, /Checks are running[\s\S]*aria-label="Passed"[\s\S]*aria-label="Running"[\s\S]*>Tests</);
     assert.doesNotMatch(project.read(PAGE), /http-equiv="refresh"/);
   });
 
@@ -131,21 +149,17 @@ describe('decisions', () => {
   });
 });
 
-describe('green branches', () => {
-  test('are listed with the branch they build on', () => {
+describe('branches', () => {
+  test('are listed with title, name and time, and the ones without a check are kept apart', () => {
     project.commit('Add double', GOOD_CHANGE);
     project.check();
+    project.git('branch', 'never-checked');
     project.git('switch', '--quiet', '--create', 'second');
     project.commit('Explain', { 'README.md': '# Two\n' });
     project.check();
-    project.git('branch', 'not-checked');
-    project.git('switch', '--quiet', 'not-checked');
-    project.commit('More', { 'docs.md': '# More\n' });
-    project.check('--fast');
-    const text = asText(project.read(PAGE));
-    const list = text.slice(text.indexOf('Green branches'));
-    assert.match(list, /second \(\w{7}\) builds on feature/);
-    assert.match(list, /feature \(\w{7}\)/);
-    assert.doesNotMatch(list, /not-checked/);
+    const list = asText(project.read(PAGE).split('</nav>')[0]);
+    assert.match(list, /Explain\s+second, builds on feature\s+Passed, \d{4}-\d\d-\d\d \d\d:\d\d/);
+    assert.match(list, /Add double\s+feature/);
+    assert.match(list, /Not checked[\s\S]*never-checked/);
   });
 });

@@ -10,7 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-
 
 - Checks for a project: lint, types, secrets, build and tests in one command. Old lint and type errors do not stop you. Set them up with `/noslop-setup`, in a new project or one that already has code.
 - Proof that new tests really test the change: they also run on the old code, where they must fail.
-- A log page in the browser that shows every check, error and full output.
+- A dashboard in the browser that shows every branch, what was checked, every file and what each test contains.
 - Git hooks for every agent. They stop pushes to `main`, code without a green check, secrets in commit messages, and AI tools named as author.
 - Hooks for Claude Code: pstack must be read before code is edited with the edit tools, new commits need a green check before a turn ends, and `gh pr create`, `edit` and `merge` are stopped.
 - A pull request command that checks the description, fills in the test results and adds screenshots.
