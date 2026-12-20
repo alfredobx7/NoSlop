@@ -1,0 +1,66 @@
+const START = '<!-- noslop:start -->';
+const END = '<!-- noslop:end -->';
+const RULES = new RegExp(`${START}[\\s\\S]*?${END}\\n?`);
+const BYTE_ORDER_MARK = /^\uFEFF/;
+
+function parse(text, file) {
+  let value;
+  try {
+    value = JSON.parse((text ?? '{}').replace(BYTE_ORDER_MARK, ''));
+  } catch (error) {
+    throw new Error(`${file} could not be read, so nothing was changed: ${error.message}`, { cause: error });
+  }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${file} could not be used, so nothing was changed: it must hold an object.`);
+  }
+  return value;
+}
+
+function write(value, old) {
+  const indent = /^\{\r?\n([ \t]+)/.exec(old ?? '')?.[1] ?? 2;
+  const text = `${JSON.stringify(value, null, indent)}\n`;
+  return old?.includes('\r\n') ? text.replaceAll('\n', '\r\n') : text;
+}
+
+export function addLines(text, lines) {
+  const old = text ?? '';
+  const has = new Set(old.split(/\r?\n/).map((line) => line.trim().replace(/^\//, '').replace(/\/$/, '')));
+  const missing = lines.filter((line) => !has.has(line.replace(/\/$/, '')));
+  return missing.length === 0 ? old : `${old}${old === '' || old.endsWith('\n') ? '' : '\n'}${missing.join('\n')}\n`;
+}
+
+export function addPackages(text, packages) {
+  const old = parse(text, 'package.json');
+  const known = { ...old.dependencies, ...old.devDependencies };
+  const missing = Object.entries(packages).filter(([name]) => !(name in known));
+  const built = new Set([...(old.pnpm?.onlyBuiltDependencies ?? []), '@ast-grep/cli']);
+  return write({
+    ...(text === null ? { private: true } : {}),
+    ...old,
+    scripts: { check: 'node checks/check.mjs', ...old.scripts },
+    devDependencies: { ...old.devDependencies, ...Object.fromEntries(missing) },
+    pnpm: { ...old.pnpm, onlyBuiltDependencies: [...built] },
+  }, text);
+}
+
+export function addRules(text, rules) {
+  if (text === null) {
+    return rules;
+  }
+  const count = (mark) => text.split(mark).length - 1;
+  if (count(START) !== count(END) || count(START) > 1 || (count(START) === 1 && !RULES.test(text))) {
+    throw new Error(`AGENTS.md must have ${START} and ${END} once each, in that order. Nothing was changed.`);
+  }
+  return RULES.test(text) ? text.replace(RULES, () => rules) : `${text.trimEnd()}\n\n${rules}`;
+}
+
+export function addClaudeSettings(text, template) {
+  const old = parse(text, '.claude/settings.json');
+  const ours = JSON.parse(template);
+  const hooks = { ...old.hooks };
+  for (const [event, entries] of Object.entries(ours.hooks)) {
+    const others = (hooks[event] ?? []).map((entry) => ({ ...entry, hooks: (entry.hooks ?? []).filter(({ command }) => !command?.includes('checks/hooks/claude-hook.mjs')) })).filter((entry) => entry.hooks.length > 0);
+    hooks[event] = [...others, ...entries];
+  }
+  return write({ ...old, attribution: { ...ours.attribution, ...old.attribution }, hooks }, text);
+}

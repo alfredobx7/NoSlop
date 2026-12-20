@@ -7,7 +7,7 @@ export const TEMPLATES = join(REPOSITORY_ROOT, 'skills', 'noslop-setup', 'templa
 
 export function copyTemplates(project) {
   for (const group of readdirSync(TEMPLATES, { withFileTypes: true })) {
-    if (group.isDirectory()) {
+    if (group.isDirectory() && !['rules', 'pnpm'].includes(group.name)) {
       cpSync(join(TEMPLATES, group.name), project, { recursive: true });
     }
   }

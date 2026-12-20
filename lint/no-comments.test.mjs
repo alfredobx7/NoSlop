@@ -7,7 +7,7 @@ import { noCommentsRule } from './no-comments.mjs';
 RuleTester.describe = describe;
 RuleTester.it = it;
 
-const TEXTS_ABOUT_COMMENTS = ['README.md', 'CONTRIBUTING.md', 'instructions/personal-instructions.md', 'skills/noslop-setup/SKILL.md'];
+const TEXTS_ABOUT_COMMENTS = ['README.md', 'CONTRIBUTING.md', 'instructions/personal-instructions.md', 'skills/noslop-setup/references/checks.md', 'skills/noslop-setup/templates/rules/AGENTS.md'];
 const stopped = (code) => ({ code, errors: [{ messageId: 'commentFound' }] });
 
 new RuleTester().run('no-comments', noCommentsRule, {

@@ -13,6 +13,17 @@ beforeEach(() => {
 afterEach(() => project.remove());
 
 describe('what the user should look at', () => {
+  test('is one line for the checks themselves when they are new in the project', () => {
+    project.git('switch', '--quiet', 'main');
+    project.git('rm', '--quiet', '-r', '--cached', 'checks');
+    project.git('commit', '--quiet', '--message', 'Before the checks');
+    project.git('switch', '--quiet', '-C', 'feature');
+    project.commit('Add the checks', { 'src/biome.json': '{}\n' });
+    const { output } = project.check('--fast');
+    assert.match(output, /The checks are new in this project \(\d+ files\)/);
+    assert.doesNotMatch(output, /checks\/check\.mjs: the settings/);
+  });
+
   test('changed settings, edited old tests and deleted tests are named', () => {
     project.git('rm', '--quiet', 'test/add.test.js');
     project.commit('Change the rules', { ...GOOD_CHANGE, 'src/nested/biome.json': '{ "root": false }\n' });

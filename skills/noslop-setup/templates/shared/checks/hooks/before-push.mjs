@@ -3,6 +3,7 @@ import { SECRETS } from '../secrets.mjs';
 import { settingsFor } from '../settings-for.mjs';
 import { verify } from '../verify.mjs';
 import { aiLinesIn, isAi, isAiBranch } from './ai-names.mjs';
+import { checkOwnHooks } from './own-hooks.mjs';
 import { isProtected } from './protected-branches.mjs';
 import { Stop } from './stop.mjs';
 
@@ -38,6 +39,8 @@ function newCommits(repository, commit) {
   });
 }
 
+const newFiles = (repository, commit) => repository.git('log', '--format=', '--name-only', '--diff-filter=d', '-z', commit, '--not', '--remotes').split(/[\0\n]/).filter(Boolean);
+
 const tagText = (repository, object) => (repository.git('cat-file', '-t', object) === 'tag' ? [{ hash: 'the tag', people: [], message: repository.git('cat-file', 'tag', object) }] : []);
 
 async function checkTexts(repository, texts) {
@@ -65,6 +68,11 @@ async function checkUpdate(repository, update) {
     throw new Stop(`The branch name ${update.branch} names an AI tool. Rename it: git branch -m <new name>`);
   }
   const commits = newCommits(repository, update.commit);
+  if (update.branch) {
+    checkOwnHooks(repository, 'branch', [update.branch]);
+    checkOwnHooks(repository, 'commit-msg', commits.map(({ message }) => message));
+    checkOwnHooks(repository, 'files', newFiles(repository, update.commit));
+  }
   await checkTexts(repository, [...commits, ...tagText(repository, update.commit)]);
   const isPictures = update.target.startsWith(SCREENSHOTS) && hasOnlyImages(repository, commits);
   if (commits.length > 0 && !isPictures && (await verify(repository, update.commit)) !== 0) {

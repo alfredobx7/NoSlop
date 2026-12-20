@@ -30,6 +30,20 @@ export const secretsInFiles = (repository, changes) => withFolder((folder) => {
   return runTool(SECRETS, folder, { settings: SECRET_SETTINGS });
 });
 
+export function withoutOldSecrets(repository, base, changes, result) {
+  const linesNow = (file) => inFolder(repository.folder, file)?.split(/\r?\n/) ?? [];
+  const linesBefore = (file) => {
+    const { from = file } = changes.find((change) => change.file === file) ?? {};
+    return new Set((base ? repository.read(base, from) : null)?.split(/\r?\n/) ?? []);
+  };
+  const isOld = ({ file, line, lastLine }) => {
+    const before = linesBefore(file);
+    const found = linesNow(file).slice(line - 1, lastLine);
+    return found.length > 0 && found.every((text) => before.has(text));
+  };
+  return { ...result, findings: result.findings.filter((finding) => !isOld(finding)) };
+}
+
 export function hideSecrets(repository, folder, findings) {
   const secretLines = findings.flatMap(({ file, line, commit }) => {
     const text = (commit ? repository.read(commit, file) : inFolder(folder, file))?.split(/\r?\n/)[line - 1]?.trim();

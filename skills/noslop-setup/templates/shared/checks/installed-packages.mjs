@@ -3,10 +3,13 @@ import { dirname, join, relative, sep } from 'node:path';
 
 const PYTHON_FOLDERS = ['.venv', 'venv', '.tools'];
 const PROGRAMS = '.bin';
+const PNPM_STORE = '.pnpm';
 
 const packageNames = (folder) => readdirSync(folder, { withFileTypes: true })
   .filter((entry) => !entry.isFile() && !entry.name.startsWith('.'))
   .flatMap(({ name }) => (name.startsWith('@') ? readdirSync(join(folder, name)).map((inner) => join(name, inner)) : [name]));
+
+const foldersIn = (folder) => (existsSync(folder) ? readdirSync(folder, { withFileTypes: true }).filter((entry) => !entry.isFile()).map(({ name }) => name) : []);
 
 function workspacePath(root, path) {
   if (!existsSync(path)) {
@@ -34,6 +37,9 @@ export function linkInstalledPackages(project, copy, packageFiles, links) {
     for (const name of packageNames(installed)) {
       const workspace = workspacePath(root, join(installed, name));
       link(workspace ? join(copy, workspace) : join(installed, name), join(copied, name));
+    }
+    for (const name of foldersIn(join(installed, PNPM_STORE))) {
+      link(join(installed, PNPM_STORE, name), join(copied, PNPM_STORE, name));
     }
     if (existsSync(join(installed, PROGRAMS))) {
       cpSync(realpathSync(join(installed, PROGRAMS)), join(copied, PROGRAMS), { recursive: true, verbatimSymlinks: true });

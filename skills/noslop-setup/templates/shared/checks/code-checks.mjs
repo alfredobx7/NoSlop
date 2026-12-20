@@ -3,7 +3,7 @@ import { compareFindings } from './findings.mjs';
 import { oldFindings } from './old-findings.mjs';
 import { outputOf, plural, problemAs, skipped } from './results.mjs';
 import { runTools } from './run-tools.mjs';
-import { hideSecrets, SECRETS, secretsInFiles, secretsInHistory } from './secrets.mjs';
+import { hideSecrets, SECRETS, secretsInFiles, secretsInHistory, withoutOldSecrets } from './secrets.mjs';
 import { toolTitle } from './tools.mjs';
 import { isSplitProject } from './typescript.mjs';
 
@@ -28,8 +28,9 @@ export async function checkCode({ repository, settings, folder, base, changes, m
   const secretSearch = settings.tools.includes(SECRETS) ? (isFast ? secretsInFiles(repository, changes) : secretsInHistory(repository, base, 'HEAD')) : null;
   const results = await runTools(codeTools, folder, (work) => withCopyOf(repository, 'HEAD', settings.alsoCopy, work));
   const secrets = await secretSearch;
+  const newSecrets = secrets && isFast ? withoutOldSecrets(repository, base, changes, secrets) : secrets;
   const old = await oldFindings(repository, folder, base, codeTools.filter((name) => results.get(name).findings.length > 0), settings.alsoCopy);
   const renames = new Map(changes.filter(({ status }) => status === 'R').map(({ from, file }) => [from, file]));
   const hide = hideSecrets(repository, folder, secrets?.findings ?? []);
-  return settings.tools.map((name) => (waits(name) ? skipped(toolTitle(name), 'tsc --build', 'runs in the full check, because the project is split in parts') : hide(asCheck(name, name === SECRETS ? secrets : results.get(name), old.get(name) ?? [], renames))));
+  return settings.tools.map((name) => (waits(name) ? skipped(toolTitle(name), 'tsc --build', 'runs in the full check, because the project is split in parts') : hide(asCheck(name, name === SECRETS ? newSecrets : results.get(name), old.get(name) ?? [], renames))));
 }
