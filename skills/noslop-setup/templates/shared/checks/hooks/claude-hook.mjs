@@ -37,6 +37,18 @@ function onPrompt({ session, input }) {
   return null;
 }
 
+function beforeCommand({ project, input }) {
+  const [, action] = /\bgh(?:\.exe)?(?:\s+-\S+(?:\s+[^-\s]\S*)?)*\s+pr(?:\s+-\S+(?:\s+[^-\s]\S*)?)*\s+(create|new|edit|merge)\b/.exec(input.tool_input?.command ?? '') ?? [];
+  if (!action || !gateIsOn(project)) {
+    return null;
+  }
+  return deny(action === 'merge' ? 'Only the user merges pull requests. Give them the link instead.' : 'Use node checks/pr.mjs instead. It checks the description, fills in the test results and adds the images.');
+}
+
+const isCommand = (input) => ['Bash', 'PowerShell'].includes(input.tool_name);
+
+const beforeTool = (context) => (isCommand(context.input) ? beforeCommand(context) : beforeEdit(context));
+
 function beforeEdit({ project, session, input }) {
   const file = resolve(input.cwd, input.tool_input?.file_path ?? input.tool_input?.notebook_path ?? '.');
   const target = repositoryAt(dirname(file));
@@ -81,7 +93,7 @@ function onStop({ session, input }) {
   return unchecked.length === 0 ? null : { decision: 'block', reason: `There are new commits without a green check in: ${unchecked.join(', ')}. Run node checks/check.mjs there and fix what it finds. If it cannot become green, tell the user exactly what failed.` };
 }
 
-const EVENTS = { SessionStart: onStart, UserPromptSubmit: onPrompt, PreToolUse: beforeEdit, PostToolUse: afterRead, Stop: onStop };
+const EVENTS = { SessionStart: onStart, UserPromptSubmit: onPrompt, PreToolUse: beforeTool, PostToolUse: afterRead, Stop: onStop };
 
 function answerTo(input) {
   try {
@@ -92,7 +104,7 @@ function answerTo(input) {
     return EVENTS[input.hook_event_name]?.({ input, project, session: new Session(project, input.session_id) });
   } catch (error) {
     console.error(error.message);
-    return input.hook_event_name === 'PreToolUse' ? deny(`The pstack check could not run, so the edit is stopped. Tell the user: ${error.message}`) : null;
+    return input.hook_event_name === 'PreToolUse' && !isCommand(input) ? deny(`The pstack check could not run, so the edit is stopped. Tell the user: ${error.message}`) : null;
   }
 }
 

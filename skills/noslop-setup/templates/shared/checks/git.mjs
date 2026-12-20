@@ -29,6 +29,14 @@ export class Repository {
     return execFileSync('git', args, { cwd: this.folder, encoding: 'utf8', env: { ...cleanEnvironment(), ...variables }, maxBuffer: MAX_OUTPUT, stdio: ['ignore', 'pipe', 'pipe'] });
   }
 
+  gitWithInput(input, ...args) {
+    return execFileSync('git', args, { cwd: this.folder, encoding: 'utf8', env: cleanEnvironment(), input, stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+  }
+
+  push(...args) {
+    execFileSync('git', ['push', ...args], { cwd: this.folder, encoding: 'utf8', env: { ...cleanEnvironment(), GIT_TERMINAL_PROMPT: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  }
+
   tryGit(...args) {
     try {
       return this.git(...args);

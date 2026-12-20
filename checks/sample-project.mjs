@@ -70,6 +70,12 @@ export class SampleProject {
     return { status: result.status, output: result.stdout + result.stderr, answer: result.stdout };
   }
 
+  pretendRemoteIsOnGitHub() {
+    this.git('config', 'remote.origin.pushurl', this.git('remote', 'get-url', 'origin'));
+    this.git('config', `url.${this.git('remote', 'get-url', 'origin').replaceAll('\\', '/')}.insteadOf`, 'https://github.com/someone/project.git');
+    this.git('config', 'remote.origin.url', 'https://github.com/someone/project.git');
+  }
+
   addRemote() {
     const remote = join(this.temporary, 'remote.git');
     this.git('init', '--quiet', '--bare', '--initial-branch=main', remote);

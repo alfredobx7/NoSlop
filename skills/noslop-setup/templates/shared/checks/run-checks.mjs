@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from 'node:util';
 import { checkCode } from './code-checks.mjs';
 import { withCopyOf } from './code-copy.mjs';
 import { thingsToLookAt } from './look-at.mjs';
@@ -13,14 +14,17 @@ const ONLY_IN_YOUR_FOLDER = 'The check runs on a copy of the commit. If it needs
 
 function importantLines(output) {
   const lines = output.trim().split('\n');
-  const failures = lines.slice(0, -LAST_LINES).filter((line) => FAILURE.test(line)).slice(0, MOST_FAILURES);
+  const failures = lines.slice(0, -LAST_LINES).filter((line) => FAILURE.test(stripVTControlCharacters(line))).slice(0, MOST_FAILURES);
   return [...(failures.length > 0 ? ['Lines that look like failures:', ...failures] : []), 'The last lines:', ...lines.slice(-LAST_LINES)].join('\n');
 }
 
-async function checkCommand(name, command, folder) {
-  const result = await run(command, [], { folder, shell: true });
+async function checkCommand(name, command, folder, { mostMinutes, mostSeconds }) {
+  const result = await run(command, [], { folder, shell: true, mostSeconds });
   const output = outputOf(result);
   const common = { name, command, seconds: result.seconds, exitCode: result.exitCode, output };
+  if (result.isTooSlow) {
+    return { ...common, state: 'failed', summary: 'did not finish', findings: [problemAs(`${command} did not finish in ${mostMinutes} minutes, so it was stopped. Look for a test that waits for something that never happens, or a program that was started and left running. If it really needs more time, change "mostMinutes" in checks/settings.json.\n${importantLines(output)}`)] };
+  }
   return result.exitCode === 0
     ? { ...common, state: 'passed', summary: 'exit code 0', findings: [] }
     : { ...common, state: 'failed', summary: `exit code ${result.exitCode}`, findings: [problemAs(`${command} failed. ${ONLY_IN_YOUR_FOLDER}\n${importantLines(output)}`)] };
@@ -34,8 +38,8 @@ async function runFull(context, changes, noNewTest, onProgress) {
   const { repository, settings } = context;
   return withCopyOf(repository, 'HEAD', settings.alsoCopy, async (folder) => {
     const slow = [
-      ...(settings.build ? [['Build', settings.build, () => checkCommand('Build', settings.build, folder)]] : []),
-      ['Tests', settings.tests.all, () => checkCommand('Tests', settings.tests.all, folder)],
+      ...(settings.build ? [['Build', settings.build, () => checkCommand('Build', settings.build, folder, settings)]] : []),
+      ['Tests', settings.tests.all, () => checkCommand('Tests', settings.tests.all, folder, settings)],
       [PROOF, settings.tests.file.join(' '), () => checkProof({ ...context, folder }, changes, noNewTest)],
     ];
     const waiting = slow.map(([name, command]) => planned(name, command, 'waiting'));

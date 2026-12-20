@@ -20,6 +20,12 @@ The last line turns on the git hooks. They stop commits and pushes to `main`, co
 node skills/noslop-setup/templates/shared/checks/check.mjs
 ```
 
+Then push and open the pull request. The command checks the description, fills in the test results and gives you a link:
+
+```bash
+node skills/noslop-setup/templates/shared/checks/pr.mjs
+```
+
 ## Check your change
 
 Run both before every pull request. Both must pass.
@@ -67,6 +73,8 @@ The lint config enforces these, with error messages that say what to do instead:
 The log page is in `templates/shared/checks/log-page/`. Text from code and tools reaches it only through the `html` helper in `page.mjs`, which escapes everything. The page must be readable without JavaScript and must load nothing from the network.
 
 The hooks are in `templates/shared/checks/hooks/`. `turn-on.mjs` puts the git hooks in git's own hooks folder, so they work for every agent, branch and worktree. `claude-hook.mjs` is only for Claude Code: it stops code edits until pstack is read, and it asks for a green check before a turn ends.
+
+`templates/shared/checks/pull-request/` holds the rules for descriptions and images. Keep tables out of commit messages: GitHub joins long lines when it copies a commit message to a pull request.
 
 When you change a tool version, change it in `versions.json`, in `package.json` and, for Ruff, in the `setup:ruff` script.
 

@@ -77,3 +77,53 @@ describe('tests', () => {
     assertRed(project.check(), /Tests/);
   });
 });
+
+describe('several test files at once', () => {
+  const FILES = ['one', 'two', 'three'];
+  const waitsForTheOthers = (name) => `import { existsSync, watch, writeFileSync } from 'node:fs';\nimport { test } from 'node:test';\nimport '../src/double.js';\n\nconst all = ${JSON.stringify(FILES)};\nconst path = (name) => \`started-\${name}.txt\`;\ntest('meets the others', { timeout: 30_000 }, async ({ signal }) => {\n  const everyone = () => all.every((name) => existsSync(path(name)));\n  const met = new Promise((resolve) => {\n    const watcher = watch('.', { signal }, () => everyone() && (watcher.close(), resolve()));\n    writeFileSync(path('${name}'), '');\n    if (everyone()) {\n      watcher.close();\n      resolve();\n    }\n  });\n  await met;\n});\n`;
+  const tests = Object.fromEntries(FILES.map((name) => [`test/${name}.test.js`, waitsForTheOthers(name)]));
+
+  test('run together when the settings allow it', () => {
+    project.changeSettings({ tests: { all: 'node --version', file: ['node', '--test'], atOnce: FILES.length } });
+    project.commit('Add double', { 'src/double.js': GOOD_CHANGE['src/double.js'], ...tests });
+    assertGreen(project.check());
+  });
+
+  test('a number that makes no sense is refused', () => {
+    project.changeSettings({ tests: { all: 'node --version', file: ['node', '--test'], atOnce: 0 } });
+    project.commit('Add double', GOOD_CHANGE);
+    assert.match(project.check().output, /tests\.atOnce/);
+  });
+});
+
+describe('a command that never finishes', () => {
+  const waits = (seconds) => `Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${seconds * 1000});\n`;
+  const STAYS = waits(40);
+  const LIMIT = { mostMinutes: 0.2 };
+
+  test('stops the check with a clear reason', () => {
+    project.changeSettings({ ...LIMIT, tests: { all: 'node stay.cjs', file: ['node', '--test'] } });
+    project.commit('Add double', { ...GOOD_CHANGE, 'stay.cjs': STAYS });
+    assertRed(project.check(), /node stay\.cjs did not finish in 0\.2 minutes/);
+  });
+
+  test('proves nothing when it is a new test that hangs on the old code', () => {
+    project.changeSettings({ ...LIMIT, tests: { all: 'node --version', file: ['node'] } });
+    project.commit('Add double', { 'src/double.js': GOOD_CHANGE['src/double.js'], 'test/double.test.js': `import { existsSync } from 'node:fs';\n\nif (!existsSync('src/double.js')) {\n  ${STAYS}}\n` });
+    assertRed(project.check(), /double\.test\.js[\s\S]*did not finish/);
+  });
+
+  test('includes a program that was started and left running', () => {
+    project.changeSettings({ mostMinutes: 0.12, tests: { all: 'node leave.cjs', file: ['node', '--test'] } });
+    project.commit('Add double', { ...GOOD_CHANGE, 'stay.cjs': waits(20), 'leave.cjs': "require('child_process').spawn(process.execPath, [require('path').resolve('stay.cjs')], { cwd: require('path').dirname(process.execPath), detached: true, stdio: ['ignore', 'inherit', 'inherit'] }).unref();\n" });
+    assertRed(project.check(), /did not finish in 0\.12 minutes[\s\S]*left running/);
+  });
+
+  test('needs a limit that makes sense', () => {
+    for (const mostMinutes of [0, 40000]) {
+      project.changeSettings({ mostMinutes });
+      project.commit('Add double', GOOD_CHANGE);
+      assert.match(project.check().output, /"mostMinutes"/);
+    }
+  });
+});

@@ -1,6 +1,8 @@
 export const SETTINGS_FILE = 'checks/settings.json';
 export const TOOL_NAMES = ['biome', 'ast-grep', 'typescript', 'pyright', 'ruff', 'gitleaks'];
 
+const MINUTES_IN_A_DAY = 1440;
+
 const DEFAULTS = {
   base: 'origin/main',
   testFiles: '(^|/)(test_[^/]+|[^/]+_test)\\.py$|\\.(test|spec)\\.[cm]?[jt]sx?$',
@@ -9,6 +11,9 @@ const DEFAULTS = {
   build: null,
   alsoCopy: [],
   openLog: true,
+  mostMinutes: 30,
+  screenshots: false,
+  visibleFiles: '\\.(css|scss|sass|less|html|jsx|tsx|vue|svelte|astro)$',
 };
 
 const ALWAYS_SETTINGS = new RegExp('(^|/)(\\.gitignore|\\.ignore|\\.gitattributes|pytest\\.ini|tox\\.ini|setup\\.cfg|conftest\\.py|(vitest|jest|vite|playwright)\\.config\\.[^/]+)$|^checks/(?!.*\\.test\\.mjs$)');
@@ -32,7 +37,14 @@ export function readSettings(text) {
   if (typeof given.tests?.all !== 'string' || given.tests.all.trim() === '' || !Array.isArray(given.tests?.file) || given.tests.file.length === 0) {
     throw new SettingsError(`${SETTINGS_FILE} needs "tests" with "all", the command that runs every test, and "file", the program and arguments that run one test file, such as ["node", "--test"].`);
   }
-  const settings = { ...DEFAULTS, ...given };
+  const atOnce = given.tests.atOnce ?? 1;
+  if (!Number.isInteger(atOnce) || atOnce < 1) {
+    throw new SettingsError(`"tests.atOnce" in ${SETTINGS_FILE} is how many test files may run at the same time. It must be a whole number from 1.`);
+  }
+  const settings = { ...DEFAULTS, ...given, tests: { ...given.tests, atOnce } };
+  if (typeof settings.mostMinutes !== 'number' || !(settings.mostMinutes > 0 && settings.mostMinutes <= MINUTES_IN_A_DAY)) {
+    throw new SettingsError(`"mostMinutes" in ${SETTINGS_FILE} is how long one command may run. It must be a number above 0, and at most ${MINUTES_IN_A_DAY}.`);
+  }
   const matcher = (name) => {
     const pattern = new RegExp(settings[name]);
     return (file) => pattern.test(file);
@@ -41,5 +53,5 @@ export function readSettings(text) {
   const isNamedSettings = matcher('settingsFiles');
   const isSettings = (file) => ALWAYS_SETTINGS.test(file) || isNamedSettings(file);
   const isCode = matcher('codeFiles');
-  return { ...settings, isTest, isSettings, isCode: (file) => isCode(file) && !isTest(file) && !isSettings(file) && !/\.d\.ts$/.test(file) };
+  return { ...settings, mostSeconds: settings.mostMinutes * 60, isTest, isSettings, isVisible: (file) => matcher('visibleFiles')(file) && !isTest(file), isCode: (file) => isCode(file) && !isTest(file) && !isSettings(file) && !/\.d\.ts$/.test(file) };
 }
