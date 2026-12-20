@@ -1,0 +1,36 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-day.
+
+## 2.0.0 (2026-12-20)
+
+**Read this before you update:** the optional personal instructions have changed. Agents now ask everything while planning and then work without interrupting, and they may push a branch themselves when the git hooks and checks are in place. Only you merge.
+
+### Added
+
+- Checks for a project: lint, types, secrets, build and tests in one command. Old lint and type errors do not stop you. Set them up with `/noslop-setup`, in a new project or one that already has code.
+- Proof that new tests really test the change: they also run on the old code, where they must fail.
+- A log page in the browser that shows every check, error and full output.
+- Git hooks for every agent. They stop pushes to `main`, code without a green check, secrets in commit messages, and AI tools named as author.
+- Hooks for Claude Code: pstack must be read before code is edited with the edit tools, new commits need a green check before a turn ends, and `gh pr create`, `edit` and `merge` are stopped.
+- A pull request command that checks the description, fills in the test results and adds screenshots.
+- Hooks and lint rules of your own, with a guide.
+
+### Changed
+
+- `noslop-setup` installs programs after one yes to one list.
+- Comments in code: only `WHY:` with a reason and a link, a shebang line and license text.
+- A bug always gets a test. A lint rule is added when the same mistake has happened twice.
+- Screenshots no longer need a branch of their own.
+
+## 1.0.2 (2026-12-15)
+
+- The personal instructions put pull request descriptions and screenshots in git. The version number inside the package is still 1.0.1.
+
+## 1.0.1 (2026-12-15)
+
+- The README shows the right license, Apache-2.0.
+
+## 1.0.0 (2026-12-15)
+
+- First public version: skills for Claude Code, Codex, Cursor, Grok and OpenCode, installed with one command.

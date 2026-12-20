@@ -17,6 +17,13 @@ function filesIn(folder) {
   return paths.map((path) => ({ file: relative(root, path).replaceAll('\\', '/'), change: () => readFileSync(path, 'utf8'), isWhole: true }));
 }
 
+export const newestVersions = () => JSON.parse(readTemplate('versions.json'));
+
+export function checkFiles(isThere) {
+  const ours = ['shared', 'web', 'typescript', 'python'].flatMap((folder) => filesIn(folder).map(({ file, change }) => ({ file, change, isShared: folder === 'shared' })));
+  return ours.filter(({ file, isShared }) => file.startsWith('checks/') && (isShared || isThere(file))).map(({ file, change }) => ({ file, text: change() }));
+}
+
 function readOwnCheck(text) {
   const [name, ...command] = text.split('=');
   if (!name.trim() || command.join('=').trim() === '') {

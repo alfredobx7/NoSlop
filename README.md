@@ -16,6 +16,7 @@ The heart of it is **`/poteto-mode`** from [pstack](#pstack-main-skill-set): it 
 
 - [Install](#install)
 - [First run](#first-run)
+- [Checks for your project](#checks-for-your-project)
 - [What gets installed](#what-gets-installed)
 - [Updating and removing](#updating-and-removing)
 - [Skills](#skills)
@@ -60,6 +61,44 @@ In OpenCode, skills are not slash commands. Start the prompt with "Use the potet
 
 Not sure which skill fits? Ask `/poteto-help`.
 
+## Checks for your project
+
+The skills tell an agent how to work. The checks make sure that it did. Set them up once per project, also when it already has code:
+
+```text
+/noslop-setup
+```
+
+The skill reads the project, shows one list of what it wants to install and add, and starts after your yes. Your own files, lint rules and git hooks stay, but some files get extra lines, such as `package.json` and `AGENTS.md`.
+
+Old lint and type errors stop nothing, but the build and all tests must pass. The rules are strict: new code comments (except `WHY:` with a reason and a link), timers and `useEffect` are stopped. Changed code needs a new or changed test, or a stated reason.
+
+| When | What happens |
+|---|---|
+| Every commit | Fast checks of lint, types and secrets. Nothing is committed to `main`, and no AI tool is named as author. |
+| Before a push | `node checks/check.mjs` runs every check, the build and all tests on a clean copy of the commit. New tests also run on the old code, where they must fail. |
+| At the push | Git stops it if that exact commit is not green, or if it goes to `main`. |
+| Pull request | `node checks/pr.mjs` checks the description, pushes the branch to GitHub and fills in the test results. Only you merge. |
+
+The log page opens in your browser when the full check starts. It shows every check with its errors and full output, so you do not have to trust the agent's summary. It is saved in `.checks/`, which git ignores.
+
+**What it needs:** [Node.js](https://nodejs.org) 22 or later, git, [pnpm](https://pnpm.io) and [gitleaks](https://github.com/gitleaks/gitleaks) 8.19 or later. Python projects also need Python and [uv](https://docs.astral.sh/uv/). Screenshots need Chrome or Edge. The skill lists what is missing and installs it after your yes. The [GitHub CLI](https://cli.github.com) is optional. Without it you get a link where the pull request is filled in.
+
+**Languages:** JavaScript, TypeScript, CSS and HTML with [Biome](https://biomejs.dev) and TypeScript, and Python with [Ruff](https://docs.astral.sh/ruff/) and [Pyright](https://microsoft.github.io/pyright/).
+
+**What works where:**
+
+| | Claude Code | Codex, Cursor, Grok, OpenCode |
+|---|---|---|
+| Checks, log page, git hooks, pull request command | Yes | Yes, they do not depend on the agent |
+| Edits with the edit tools wait until pstack is read (not text files or shell commands) | Yes, tested | No, there it is only a written rule |
+
+Good to know:
+
+- The git hooks are on your computer only. Everyone who clones the project installs gitleaks and the project's packages, runs `node checks/install-tools.mjs` if `checks/tools.json` exists, and then `node checks/hooks/turn-on.mjs`. Turn on branch protection on GitHub as well.
+- Choose settings in `checks/settings.json`, such as `openLog`, `screenshots` and `mostMinutes`.
+- Tested on Windows, and parts of it on Linux. It has not been tried on macOS yet. Please report what you find.
+
 ## What gets installed
 
 Each agent gets its own folder in the project root, with the same skills, subagents and docs.
@@ -83,9 +122,15 @@ The skills, subagents and docs must stay together, because the pstack skills lin
 
 ## Updating and removing
 
-**Update:** run the same install command again. `github:alfredobx7/NoSlop` always means the newest version on `main`. To install a fixed version instead, add a tag, for example `npx github:alfredobx7/NoSlop#v1.0.1 claude`. The installer overwrites files with the same name and never deletes anything, so a skill that was removed from NoSlop stays in your project until you delete it.
+**Update:** run the same install command again. `github:alfredobx7/NoSlop` always means the newest version on `main`. To install a fixed version instead, add a tag, for example `npx github:alfredobx7/NoSlop#v2.0.0 claude`. The installer overwrites files with the same name and never deletes anything, so a skill that was removed from NoSlop stays in your project until you delete it.
+
+See what has changed in the [changelog](CHANGELOG.md). If you installed the personal instructions, add `--with-instructions` again, or you keep the old ones.
+
+The checks in a project are copies, and the installer does not change them. After the install command, ask `/noslop-setup` to update the checks. Your settings, your own hooks and your own rules stay.
 
 **Remove:** delete `skills/`, `agents/` and `docs/` inside the agent folder, for example `.claude/skills/`, `.claude/agents/` and `.claude/docs/`. If you keep your own skills or subagents in those folders, delete only the NoSlop ones listed in [Skills](#skills). If you installed the personal instructions, also delete the instructions file from the table above, and the line in `AGENTS.md` or the entry in `.opencode/opencode.json`.
+
+**Remove the checks:** ask `/noslop-setup` to remove them. Do not just delete `checks/`: the git hooks then stop every commit. The steps are in [update.md](skills/noslop-setup/references/update.md#remove).
 
 ## Skills
 
@@ -95,7 +140,7 @@ Written for this repository. They work together with pstack.
 
 | Skill | What it does |
 |---|---|
-| [noslop-setup](skills/noslop-setup) | Sets up the development environment in a new, empty project before any code is written: stack, git, runtimes, tests, lint, sandbox, security, issue tracker and Slack. Installs missing programs after you say yes, then hands over to `/poteto-mode`. |
+| [noslop-setup](skills/noslop-setup) | Sets up a new, empty project, or adds the [checks](#checks-for-your-project) to one that already has code. Also helps you make a git hook or lint rule of your own. Installs missing programs after you say yes. |
 
 ### pstack (main skill set)
 
@@ -202,7 +247,7 @@ NoSlop/
 ├── instructions/    The optional personal instructions.
 ├── installer/       The installer that npx runs, with its tests.
 ├── lint/            The project's own lint rules, with their tests.
-├── checks/          Tests of the check settings in skills/noslop-setup/templates.
+├── checks/          Tests of the checks and the setup in skills/noslop-setup, and the settings for NoSlop's own check.
 ├── claude/          Claude Code target and notes.
 ├── codex/           Codex target and notes.
 ├── cursor/          Cursor target and notes.

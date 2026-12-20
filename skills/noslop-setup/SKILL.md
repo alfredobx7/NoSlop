@@ -1,6 +1,6 @@
 ---
 name: noslop-setup
-description: "Set up the development environment for a new, empty project (idea, tech stack, git, packages, checks, git hooks, log page, sandbox, issue tracker, Slack), or add the checks and hooks to a project that already has code, without changing its own rules. Also create a custom git hook or lint rule in a project that has the NoSlop checks. The agent installs missing programs itself, after one yes. Hand over to /poteto-mode for all feature work."
+description: "Set up the development environment for a new, empty project (idea, tech stack, git, packages, checks, git hooks, log page, sandbox, issue tracker, Slack), or add the checks and hooks to a project that already has code, without changing its own rules, or update or remove those checks. Also create a custom git hook or lint rule in a project that has the NoSlop checks. The agent installs missing programs itself, after one yes. Hand over to /poteto-mode for all feature work."
 ---
 
 # Set up the development environment
@@ -15,6 +15,7 @@ Follow the personal instructions throughout. This skill is planning (rule 1), so
 |---|---|
 | A new project in an empty folder | [references/new.md](references/new.md), which points to [references/checks.md](references/checks.md) |
 | The checks in a project that has code | [references/existing.md](references/existing.md), which points to [references/checks.md](references/checks.md) |
+| Newer checks in a project that already has them, or to remove them | [references/update.md](references/update.md) |
 | Their own git hook or lint rule | [references/custom.md](references/custom.md) |
 
 The folder counts as empty when it has no code. `.git`, agent folders, a README and a license do not count as code.
