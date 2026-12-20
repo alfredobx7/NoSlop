@@ -141,12 +141,12 @@ describe('decisions belong to one branch', () => {
 
 describe('a test that fails early in a long output', () => {
   test('is named in the advice', () => {
-    project.write({ 'long.cjs': "console.log('not ok 1 - adds two numbers'); console.log('a line\\n'.repeat(100)); process.exit(1);\n" });
+    project.write({ 'long.cjs': "console.log('\\x1b[31mnot ok 1 - adds two numbers\\x1b[0m'); console.log('a line\\n'.repeat(100)); process.exit(1);\n" });
     project.changeSettings({ tests: { all: 'node long.cjs', file: ['node', '--test'] } });
     project.commit('Add double', GOOD_CHANGE);
     const { status, output } = project.check();
     assert.equal(status, 1);
-    assert.match(output, /Lines that look like failures:\s+not ok 1 - adds two numbers/);
+    assert.match(output, /Lines that look like failures:\s+\S*not ok 1 - adds two numbers/);
   });
 
   test('a test file in the checks folder is not called a setting', () => {

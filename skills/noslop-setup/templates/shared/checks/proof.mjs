@@ -8,7 +8,7 @@ const FILE_IS_MISSING = /ERR_MODULE_NOT_FOUND|Cannot find (module|package)|Modul
 
 function runTestFile(settings, folder, file) {
   const [program, ...args] = settings.tests.file;
-  return run(program === 'node' ? process.execPath : program, [...args, file], { folder });
+  return run(program === 'node' ? process.execPath : program, [...args, file], { folder, mostSeconds: settings.mostSeconds });
 }
 
 function judge(program, now, before) {
@@ -16,26 +16,39 @@ function judge(program, now, before) {
   if (failedStart) {
     return `The test could not run: ${program} could not start (${failedStart.code}). Correct "tests.file" in checks/settings.json. Give a program that starts without a shell, such as ["node", "node_modules/vitest/vitest.mjs", "run"].`;
   }
+  if (now.isTooSlow || before.isTooSlow) {
+    return `The test did not finish ${now.isTooSlow ? 'when it ran on its own' : 'on the old code'}, so it was stopped. Make it fail instead of waiting forever, for example with a time limit in the test.`;
+  }
   if (now.exitCode !== 0) {
     return 'This test fails when it runs on its own, so it proves nothing. Make it pass alone.';
   }
   return before.exitCode === 0 ? 'This test passes without the change, so it proves nothing. Make it check what the change does.' : null;
 }
 
-async function proveTests({ repository, settings, folder, base }, files) {
-  const now = new Map();
-  for (const file of files) {
-    now.set(file, await runTestFile(settings, folder, file));
-  }
-  return withCopyOf(repository, base, settings.alsoCopy, async (oldFolder) => {
-    const build = settings.build ? await run(settings.build, [], { folder: oldFolder, shell: true }) : null;
-    copyFiles(folder, oldFolder, files);
-    const proofs = [];
-    for (const file of files) {
-      const before = await runTestFile(settings, oldFolder, file);
-      const output = `${file}\nWith the change (exit code ${now.get(file).exitCode}):\n${outputOf(now.get(file))}\nWithout the change (exit code ${before.exitCode}):\n${outputOf(before)}`;
-      proofs.push({ file, command: now.get(file).command, problem: judge(settings.tests.file[0], now.get(file), before), onlyMissing: FILE_IS_MISSING.test(outputOf(before)), output });
+async function runTestFiles(settings, folder, files) {
+  const results = new Map();
+  const waiting = [...files];
+  const runNext = async () => {
+    while (waiting.length > 0) {
+      const file = waiting.shift();
+      results.set(file, await runTestFile(settings, folder, file));
     }
+  };
+  await Promise.all(Array.from({ length: settings.tests.atOnce }, runNext));
+  return results;
+}
+
+async function proveTests({ repository, settings, folder, base }, files) {
+  const now = await runTestFiles(settings, folder, files);
+  return withCopyOf(repository, base, settings.alsoCopy, async (oldFolder) => {
+    const build = settings.build ? await run(settings.build, [], { folder: oldFolder, shell: true, mostSeconds: settings.mostSeconds }) : null;
+    copyFiles(folder, oldFolder, files);
+    const old = await runTestFiles(settings, oldFolder, files);
+    const proofs = files.map((file) => {
+      const before = old.get(file);
+      const output = `${file}\nWith the change (exit code ${now.get(file).exitCode}):\n${outputOf(now.get(file))}\nWithout the change (exit code ${before.exitCode}):\n${outputOf(before)}`;
+      return { file, command: now.get(file).command, problem: judge(settings.tests.file[0], now.get(file), before), onlyMissing: FILE_IS_MISSING.test(outputOf(before)), output };
+    });
     return { proofs, oldBuildFailed: build !== null && build.exitCode !== 0 };
   });
 }

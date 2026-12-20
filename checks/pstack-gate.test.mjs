@@ -89,6 +89,22 @@ describe('other folders', () => {
   });
 });
 
+describe('pull requests', () => {
+  const runs = (command) => project.claudeHook({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } }).answer?.hookSpecificOutput?.permissionDecisionReason ?? 'allowed';
+
+  test('go through the project command and are never merged by the agent', () => {
+    assert.match(runs('git push && gh pr create --fill'), /checks\/pr\.mjs/);
+    assert.match(runs('gh pr new --fill'), /checks\/pr\.mjs/);
+    assert.match(runs('gh pr merge 7 --squash'), /Only the user merges/);
+    for (const command of ['gh pr -R o/r merge 7', 'gh --repo=o/r pr merge 7', 'gh pr --repo=o/r merge', 'gh.exe pr merge 7']) {
+      assert.match(runs(command), /Only the user merges/, command);
+    }
+    assert.equal(runs('gh pr view 7'), 'allowed');
+    assert.equal(runs('node checks/pr.mjs'), 'allowed');
+    assert.equal(project.claudeHook({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git init' }, cwd: project.temporary }).answer, null);
+  });
+});
+
 describe('the receipt', () => {
   test('is refused in a session that has not read pstack', () => {
     project.commit('Add double', GOOD_CHANGE);

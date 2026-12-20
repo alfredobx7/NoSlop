@@ -10,6 +10,14 @@ function removeLink(path) {
   }
 }
 
+function removeFolder(folder) {
+  try {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+  } catch (error) {
+    console.error(`A temporary folder could not be removed: ${folder} (${error.code})`);
+  }
+}
+
 export async function withFolder(work) {
   const folder = mkdtempSync(join(realpathSync(tmpdir()), 'noslop-copy-'));
   const links = [];
@@ -17,7 +25,7 @@ export async function withFolder(work) {
     return await work(folder, links);
   } finally {
     links.forEach(removeLink);
-    rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+    removeFolder(folder);
   }
 }
 
