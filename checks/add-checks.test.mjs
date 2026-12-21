@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, linkSync, realpathSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { linkInstalledTools, REPOSITORY_ROOT, unlinkInstalledTools } from './templates.mjs';
 
@@ -266,4 +266,19 @@ describe('updating the checks', () => {
     assert.equal(status, 1);
     assert.match(output, /does not have the NoSlop checks/);
   });
+});
+
+test('the list of programs asks package managers from outside the project, and the project\'s own tools from inside it', () => {
+  const fake = join(project, 'fake-programs');
+  const seen = (name) => join(project, `${name}.txt`);
+  const manager = { win32: 'winget', darwin: 'brew' }[process.platform] ?? 'apt';
+  for (const name of [manager, 'git']) {
+    write(`fake-programs/${name}.cmd`, `@echo %CD%>> "${seen(name)}"\r\n@echo 2.50.0\r\n`);
+    write(`fake-programs/${name}`, `#!/bin/sh\npwd -P >> "${seen(name)}"\necho 2.50.0\n`);
+    chmodSync(join(fake, name), 0o755);
+  }
+  spawnSync(process.execPath, [join(dirname(SCRIPT), 'check-computer.mjs')], { cwd: project, encoding: 'utf8', env: { ...process.env, PATH: `${fake}${delimiter}${process.env.PATH}` } });
+  const foldersOf = (name) => readFileSync(seen(name), 'utf8').trim().split(/\r?\n/).map((folder) => realpathSync.native(folder.trim()));
+  assert.deepEqual(new Set(foldersOf(manager)), new Set([realpathSync.native(tmpdir())]));
+  assert.ok(foldersOf('git').includes(realpathSync.native(project)), 'git was not asked from the project');
 });

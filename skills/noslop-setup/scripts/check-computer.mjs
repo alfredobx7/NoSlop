@@ -1,12 +1,13 @@
 import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { parseArgs } from 'node:util';
 import { KINDS, MANAGERS, PROGRAMS } from './programs.mjs';
 
 const MOST_TIME = 20_000;
 
-function versionOf(command) {
+function versionOf(command, folder = process.cwd()) {
   const asked = command.includes(' ') ? command : `${command} --version`;
-  const { status, stdout } = spawnSync(asked, { shell: true, encoding: 'utf8', windowsHide: true, timeout: MOST_TIME });
+  const { status, stdout } = spawnSync(asked, { cwd: folder, shell: true, encoding: 'utf8', windowsHide: true, timeout: MOST_TIME });
   return status === 0 ? /\d+(\.\d+)+/.exec(stdout)?.[0] ?? null : null;
 }
 
@@ -17,7 +18,7 @@ function isOldEnough(version, oldest) {
 }
 
 function look({ commands, oldest = '0' }) {
-  const version = commands.map(versionOf).find(Boolean) ?? null;
+  const version = commands.map((command) => versionOf(command)).find(Boolean) ?? null;
   return { version, isFine: version !== null && isOldEnough(version, oldest) };
 }
 
@@ -27,7 +28,7 @@ function installCommand({ name, ids }, managers) {
 }
 
 function report(kinds) {
-  const managers = (MANAGERS[process.platform] ?? []).filter(({ name }) => versionOf(name));
+  const managers = (MANAGERS[process.platform] ?? []).filter(({ name }) => versionOf(name, tmpdir()));
   const needed = PROGRAMS.filter((program) => !program.for || kinds.includes(program.for)).map((program) => ({ ...program, ...look(program) }));
   const missing = needed.filter(({ isFine }) => !isFine);
   const lines = needed.filter(({ isFine }) => isFine).map(({ name, version }) => `  ${name.padEnd(12)}${version}`);
