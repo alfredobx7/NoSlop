@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { runInstaller } from './install.mjs';
+
+const REPOSITORY_ROOT = fileURLToPath(new URL('..', import.meta.url));
+const CODEX_HOOKS = ['.codex', 'hooks.json'];
+let project;
+let output;
+
+function install(...argv) {
+  output = [];
+  runInstaller({ argv, currentFolder: project, repositoryRoot: REPOSITORY_ROOT, log: (line) => output.push(line) });
+}
+
+const file = (...segments) => join(project, ...segments);
+const readHooks = () => JSON.parse(readFileSync(file(...CODEX_HOOKS), 'utf8'));
+const commandsFor = (hooks, event) => (hooks.hooks[event] ?? []).flatMap((group) => group.hooks.map((hook) => hook.command));
+
+beforeEach(() => {
+  project = mkdtempSync(join(tmpdir(), 'noslop-hooks-'));
+});
+
+afterEach(() => {
+  rmSync(project, { recursive: true, force: true });
+});
+
+test('codex gets the pstack gate with the skills, and the tests are left out', () => {
+  install('codex');
+  assert.deepEqual(readdirSync(file('.agents', 'hooks')).sort(), ['codex.mjs', 'pstack-gate.mjs']);
+  const hooks = readHooks();
+  for (const event of ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse']) {
+    assert.equal(commandsFor(hooks, event).length, 1, event);
+  }
+  assert.match(output.join('\n'), /pstack gate installed in \.codex[\\/]hooks\.json, review it once with \/hooks/);
+});
+
+test('the installed command finds the gate from any folder in the project, and the gate answers', () => {
+  install('codex');
+  mkdirSync(file('src'));
+  const [command] = commandsFor(readHooks(), 'PreToolUse');
+  const input = JSON.stringify({ session_id: 's', cwd: file('src'), hook_event_name: 'PreToolUse', tool_name: 'apply_patch', tool_input: { command: `*** Begin Patch\n*** Update File: ${file('src', 'app.js')}\n@@\n-a\n+b\n*** End Patch` } });
+  const result = spawnSync(command, { cwd: file('src'), shell: true, input, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).hookSpecificOutput.permissionDecision, 'deny');
+});
+
+test('hooks the project already has are kept, and ours are not added twice', () => {
+  mkdirSync(file('.codex'));
+  const own = { description: 'mine', hooks: { PreToolUse: [{ matcher: '^Bash$', hooks: [{ type: 'command', command: 'node mine.mjs' }] }], Stop: [{ hooks: [{ type: 'command', command: 'node stop.mjs' }] }] } };
+  writeFileSync(file(...CODEX_HOOKS), JSON.stringify(own));
+  install('codex');
+  install('codex');
+  const hooks = readHooks();
+  assert.equal(hooks.description, 'mine');
+  assert.deepEqual(commandsFor(hooks, 'Stop'), ['node stop.mjs']);
+  assert.equal(commandsFor(hooks, 'PreToolUse').length, 2);
+  assert.equal(commandsFor(hooks, 'PreToolUse')[0], 'node mine.mjs');
+});
+
+test('a hooks file that cannot be read is left alone, and the installer says so', () => {
+  mkdirSync(file('.codex'));
+  for (const text of ['{ not json', '{"hooks":{"Stop":"node stop.mjs"}}', '[]']) {
+    writeFileSync(file(...CODEX_HOOKS), text);
+    install('codex');
+    assert.equal(readFileSync(file(...CODEX_HOOKS), 'utf8'), text);
+    assert.match(output.join('\n'), /could not read \.codex[\\/]hooks\.json, so the pstack gate was not added/);
+  }
+});
+
+test('a hooks file that starts with a byte order mark is read', () => {
+  mkdirSync(file('.codex'));
+  writeFileSync(file(...CODEX_HOOKS), '\uFEFF{"hooks":{}}');
+  install('codex');
+  assert.equal(commandsFor(readHooks(), 'PreToolUse').length, 1);
+});
+
+test('--without-hooks installs the skills and no gate', () => {
+  install('codex', '--without-hooks');
+  assert.ok(existsSync(file('.agents', 'skills', 'poteto-mode', 'SKILL.md')));
+  assert.ok(!existsSync(file('.codex')));
+  assert.ok(!existsSync(file('.agents', 'hooks')));
+});
+
+test('agents without a gate yet get no hooks', () => {
+  install('cursor', 'grok', 'opencode');
+  for (const folder of ['.cursor', '.grok', '.opencode']) {
+    assert.ok(!existsSync(file(folder, 'hooks')), folder);
+  }
+  assert.ok(!existsSync(file('.codex')));
+});

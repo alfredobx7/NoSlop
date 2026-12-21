@@ -45,9 +45,10 @@ Options:
 |---|---|
 | `--project <folder>` | Installs into that folder instead of the one the terminal is in. |
 | `--with-instructions` | Also installs the [personal instructions](#personal-instructions-optional), which the agent then loads every session. |
+| `--without-hooks` | Leaves out the hooks that stop code edits until pstack has been read. Only Codex gets them from the installer so far. |
 | `--help` | Shows all options. |
 
-The installer only writes inside the agent's own folder, such as `.claude/`. It changes nothing else in your project unless you add `--with-instructions`. It refuses to install into the NoSlop repository itself.
+The installer only writes inside the agent's own folder, such as `.claude/`. It changes nothing else in your project unless you add `--with-instructions`, except that Codex also gets `.codex/hooks.json` for the pstack gate. It refuses to install into the NoSlop repository itself.
 
 ## First run
 

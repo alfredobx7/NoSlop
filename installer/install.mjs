@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HELP_TEXT, parseArguments } from './arguments.mjs';
+import { installHooks } from './agent-hooks.mjs';
 import { appendLineIfMissing, copyFolderContents, writeTextFile } from './files.mjs';
 import { readOpenCodeSubagents, registerInstructionsInConfig } from './opencode.mjs';
 import { resolveProjectRoot } from './project.mjs';
@@ -33,13 +34,16 @@ function installInstructions(repositoryRoot, target, projectRoot, agentRoot) {
   return notes;
 }
 
-export function installAgent({ repositoryRoot, projectRoot, agentName, withInstructions }) {
+export function installAgent({ repositoryRoot, projectRoot, agentName, withInstructions, withHooks = true }) {
   const target = loadTarget(repositoryRoot, agentName);
   const agentRoot = join(projectRoot, target.folder);
   installSubagents(repositoryRoot, target, agentRoot);
   copyFolderContents(join(repositoryRoot, 'skills'), join(agentRoot, 'skills'));
   copyFolderContents(join(repositoryRoot, 'docs'), join(agentRoot, 'docs'));
   const notes = withInstructions ? installInstructions(repositoryRoot, target, projectRoot, agentRoot) : [];
+  if (withHooks && target.hooks) {
+    notes.push(installHooks({ repositoryRoot, target, projectRoot, agentRoot }));
+  }
   return [`${target.displayName.padEnd(12)} -> ${agentRoot}`, ...notes].join(', ');
 }
 
@@ -53,7 +57,7 @@ export function runInstaller({ argv, currentFolder, repositoryRoot, log }) {
   const projectRoot = resolveProjectRoot(currentFolder, options.project);
   log(`Installing into ${projectRoot}`);
   for (const agentName of agentNames) {
-    log(installAgent({ repositoryRoot, projectRoot, agentName, withInstructions: options.withInstructions }));
+    log(installAgent({ repositoryRoot, projectRoot, agentName, withInstructions: options.withInstructions, withHooks: options.withHooks }));
   }
   log('Done. Start a new agent session in the project to load the changes.');
 }

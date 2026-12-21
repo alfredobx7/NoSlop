@@ -1,0 +1,51 @@
+{
+  "description": "NoSlop: code edits wait until pstack has been read in the session.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.agents','hooks','codex.mjs');let d=process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+            "statusMessage": "Checking that pstack has been read"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.agents','hooks','codex.mjs');let d=process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+            "statusMessage": "Checking that pstack has been read"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(apply_patch|Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.agents','hooks','codex.mjs');let d=process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+            "statusMessage": "Checking that pstack has been read"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.agents','hooks','codex.mjs');let d=process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+            "statusMessage": "Checking that pstack has been read"
+          }
+        ]
+      }
+    ]
+  }
+}
