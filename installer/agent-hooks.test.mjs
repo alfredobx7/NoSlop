@@ -93,3 +93,36 @@ test('agents without a gate yet get no hooks', () => {
   }
   assert.ok(!existsSync(file('.codex')));
 });
+
+test('a hook of the project whose file is also called codex.mjs is kept', () => {
+  mkdirSync(file('.codex'));
+  const own = { hooks: { PreToolUse: [{ hooks: [{ type: 'command', command: 'node tools/codex.mjs' }] }] } };
+  writeFileSync(file(...CODEX_HOOKS), JSON.stringify(own));
+  install('codex');
+  assert.equal(commandsFor(readHooks(), 'PreToolUse')[0], 'node tools/codex.mjs');
+});
+
+test('hooks from an older NoSlop are replaced, not added twice', () => {
+  mkdirSync(file('.codex'));
+  const older = { hooks: { PreToolUse: [{ hooks: [{ type: 'command', command: 'node .agents/hooks/codex.mjs' }] }] } };
+  writeFileSync(file(...CODEX_HOOKS), JSON.stringify(older));
+  install('codex');
+  assert.equal(commandsFor(readHooks(), 'PreToolUse').length, 1);
+});
+
+test('when the gate file is missing, an edit is stopped and everything else goes on', () => {
+  install('codex');
+  rmSync(file('.agents', 'hooks', 'codex.mjs'));
+  const [command] = commandsFor(readHooks(), 'PreToolUse');
+  const run = (input) => spawnSync(command, { cwd: project, shell: true, input: JSON.stringify(input), encoding: 'utf8' });
+  const edit = run({ session_id: 's', cwd: project, hook_event_name: 'PreToolUse', tool_name: 'apply_patch', tool_input: { command: '*** Begin Patch' } });
+  assert.equal(edit.status, 0, edit.stderr);
+  const answer = JSON.parse(edit.stdout).hookSpecificOutput;
+  assert.equal(answer.permissionDecision, 'deny');
+  assert.match(answer.permissionDecisionReason, /could not start the pstack gate, so the edit is stopped/);
+  for (const input of [{ hook_event_name: 'SessionStart', source: 'startup' }, { hook_event_name: 'UserPromptSubmit', prompt: 'use apply_patch' }]) {
+    const result = run({ session_id: 's', cwd: project, ...input });
+    assert.equal(result.status, 0, input.hook_event_name);
+    assert.equal(result.stdout.trim(), '', input.hook_event_name);
+  }
+});
