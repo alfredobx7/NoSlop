@@ -8,12 +8,53 @@
 
 # NoSlop
 
-Agent skills that make AI coding agents work like careful senior engineers instead of producing slop. One command installs them into your project for **Claude Code**, **Codex**, **Cursor**, **Grok** or **OpenCode**.
+NoSlop is my workflow for building software with AI agents, packaged so anyone can use it. It works in **Claude Code**, **Codex**, **Cursor**, **Grok** and **OpenCode**, and you install it with one command.
 
-The heart of it is **`/poteto-mode`** from [pstack](#pstack-main-skill-set): it matches your task to a playbook (bug fix, feature, refactor, pull request and more), keeps a to-do list and pulls in the right principles and review skills as it goes.
+## What NoSlop is
+
+At its core are two parts I wrote myself:
+
+- **The rules.** How the agent plans, tests, writes and hands over work. Ask everything while planning, then work without interrupting. Test first. No comments in code, except `WHY:` with a reason and a link. One branch per change. Only you merge. They are [optional](#personal-instructions-optional): add `--with-instructions` when you install.
+- **`noslop-setup` and the checks.** One command adds the [checks](#checks-for-your-project) to any project, new or old. Git then stops code that has not passed them, and a dashboard shows you what really ran.
+
+Around that core I have added skills from other projects, and made them work with the rules:
+
+| Part | What it adds | From |
+|---|---|---|
+| [pstack](#pstack-main-skill-set) | Playbooks and engineering principles for the work itself, started with `/poteto-mode` | [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack) |
+| [ponytail](#ponytail) | The smallest change that solves the task | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) |
+| [grilling and domain modeling](#mattpocock) | Hard questions before a plan is accepted | [mattpocock/skills](https://github.com/mattpocock/skills) |
+| [ui-ux-pro-max](#ui-ux-pro-max) | Design rules for interfaces | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) |
+
+Where they disagree, the rules decide. ponytail allows comments, for example, and the rules do not.
+
+## Why the checks
+
+A skill is only text. An agent can forget it, skip a test, or write "all tests pass" without running them. The checks do not depend on the agent remembering anything:
+
+| The agent says | NoSlop checks |
+|---|---|
+| "The tests pass." | They run again on a clean copy of the commit. A push needs that exact commit to be green. |
+| "I wrote a test for it." | The new test also runs on the old code, where it must fail. A test that always passes is stopped. |
+| "I followed the rules." | Lint, types, comments, timers and secrets are checked at every commit. Only new errors stop, so an old project can start today. |
+| "I read the instructions." | In Claude Code, code cannot be edited with the edit tools until the workflow has been read in that session. |
+| "Here is the pull request." | The description is checked, and the test results come from the real check. |
+
+## The workflow
+
+1. **Plan together.** The agent asks everything it needs, and you agree on the plan.
+2. **It builds alone, in its own branch.** Test first, small changes, and an independent review before every push.
+3. **The checks run.** A commit check at every commit, and a push check before every push.
+4. **You look at the dashboard.** Every branch, check, file and test, with the full output.
+5. **You merge.** The agent may push and open the pull request. Only you merge.
+
+Every rule came from a mistake an agent really made: tests that passed without the code, a test suite that hung for hours, an AI name in git history. Each of them is now a check.
 
 ## Contents
 
+- [What NoSlop is](#what-noslop-is)
+- [Why the checks](#why-the-checks)
+- [The workflow](#the-workflow)
 - [Install](#install)
 - [First run](#first-run)
 - [Checks for your project](#checks-for-your-project)
