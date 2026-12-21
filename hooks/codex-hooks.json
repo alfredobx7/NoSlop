@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.agents','hooks','codex.mjs');let d=process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.agents','hooks','codex.mjs');let d=process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g))).catch((e)=>{let i='';process.stdin.on('data',(c)=>i+=c).on('end',()=>{if(/PreToolUse/.test(i)&&/apply_patch|[*]{3} Begin Patch/.test(i))console.log(JSON.stringify({hookSpecificOutput:{hookEventName:'PreToolUse',permissionDecision:'deny',permissionDecisionReason:'NoSlop could not start the pstack gate, so the edit is stopped: '+e.message}}))})})\"",
             "statusMessage": "Checking that pstack has been read"
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.agents','hooks','codex.mjs');let d=process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.agents','hooks','codex.mjs');let d=process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g))).catch((e)=>{let i='';process.stdin.on('data',(c)=>i+=c).on('end',()=>{if(/PreToolUse/.test(i)&&/apply_patch|[*]{3} Begin Patch/.test(i))console.log(JSON.stringify({hookSpecificOutput:{hookEventName:'PreToolUse',permissionDecision:'deny',permissionDecisionReason:'NoSlop could not start the pstack gate, so the edit is stopped: '+e.message}}))})})\"",
             "statusMessage": "Checking that pstack has been read"
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.agents','hooks','codex.mjs');let d=process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.agents','hooks','codex.mjs');let d=process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g))).catch((e)=>{let i='';process.stdin.on('data',(c)=>i+=c).on('end',()=>{if(/PreToolUse/.test(i)&&/apply_patch|[*]{3} Begin Patch/.test(i))console.log(JSON.stringify({hookSpecificOutput:{hookEventName:'PreToolUse',permissionDecision:'deny',permissionDecisionReason:'NoSlop could not start the pstack gate, so the edit is stopped: '+e.message}}))})})\"",
             "statusMessage": "Checking that pstack has been read"
           }
         ]
@@ -41,7 +41,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.agents','hooks','codex.mjs');let d=process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.agents','hooks','codex.mjs');let d=process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g))).catch((e)=>{let i='';process.stdin.on('data',(c)=>i+=c).on('end',()=>{if(/PreToolUse/.test(i)&&/apply_patch|[*]{3} Begin Patch/.test(i))console.log(JSON.stringify({hookSpecificOutput:{hookEventName:'PreToolUse',permissionDecision:'deny',permissionDecisionReason:'NoSlop could not start the pstack gate, so the edit is stopped: '+e.message}}))})})\"",
             "statusMessage": "Checking that pstack has been read"
           }
         ]

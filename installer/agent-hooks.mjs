@@ -15,11 +15,11 @@ const commandsOf = (groups) => groups.flatMap((group) => (Array.isArray(group.ho
 
 const isHookList = (groups) => Array.isArray(groups) && groups.every((group) => typeof group === 'object' && group !== null);
 
-function mergeHooks(existing, template) {
-  const ours = new Set(commandsOf(Object.values(template.hooks).flat()));
+function mergeHooks(existing, template, gate) {
+  const isOurs = (command) => gate.every((part) => String(command ?? '').includes(part));
   const merged = { ...existing, hooks: { ...existing.hooks } };
   for (const [event, groups] of Object.entries(template.hooks)) {
-    const kept = (merged.hooks[event] ?? []).filter((group) => !commandsOf([group]).some((command) => ours.has(command)));
+    const kept = (merged.hooks[event] ?? []).filter((group) => !commandsOf([group]).some(isOurs));
     merged.hooks[event] = [...kept, ...groups];
   }
   return merged;
@@ -48,6 +48,6 @@ export function installHooks({ repositoryRoot, target, projectRoot, agentRoot })
   }
   copyGate(source, join(agentRoot, 'hooks'));
   const template = JSON.parse(readFileSync(join(source, target.hooks.template), 'utf8'));
-  writeTextFile(config, `${JSON.stringify(mergeHooks(existing, template), null, 2)}\n`);
+  writeTextFile(config, `${JSON.stringify(mergeHooks(existing, template, [target.folder, 'hooks', target.hooks.gate]), null, 2)}\n`);
   return `pstack gate installed in ${target.hooks.config}, review it once with /hooks`;
 }

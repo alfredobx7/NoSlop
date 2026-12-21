@@ -31,7 +31,7 @@ Then, in every session:
 - A new session, `/clear` or a compaction locks the edits again.
 - `gh pr merge` is stopped, because only you merge. If the project has the NoSlop checks, `gh pr create` and `gh pr edit` are stopped too, and the agent uses `node checks/pr.mjs` instead.
 
-The gate is a guardrail, not a lock. Codex lets edits through when a hook fails, and an agent can still change files with shell commands. The git hooks from `/noslop-setup` are what stop code without a green check.
+The gate is a guardrail, not a lock. If the gate's files are missing, code edits are stopped, but Codex lets edits through when a hook times out or crashes in another way, and an agent can still change files with shell commands. The git hooks from `/noslop-setup` are what stop code without a green check.
 
 If `.codex/hooks.json` already exists, the installer keeps your hooks and adds its own. If it cannot read the file, it leaves it alone and says so.
 

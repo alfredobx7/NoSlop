@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -156,4 +156,15 @@ test('broken input stops an edit instead of letting it through', () => {
   const result = spawnSync(process.execPath, [HOOK], { cwd: project, input: '{"hook_event_name":"PreToolUse","tool_name":"apply_patch"', encoding: 'utf8' });
   assert.equal(result.status, 0);
   assert.equal(JSON.parse(result.stdout).hookSpecificOutput.permissionDecision, 'deny');
+});
+
+test('a home folder with pstack and the checks does not decide for a project inside it that has neither', () => {
+  const inner = join(project, 'inner');
+  mkdirSync(inner);
+  mkdirSync(join(project, 'checks'));
+  writeFileSync(join(project, 'checks', 'pr.mjs'), '');
+  const input = { session_id: session, cwd: inner, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'gh pr create --fill' } };
+  const home = `${project.toUpperCase()}${sep}`;
+  const result = spawnSync(process.execPath, [HOOK], { cwd: inner, input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, HOME: process.platform === 'win32' ? home : project, USERPROFILE: home } });
+  assert.equal(result.stdout.trim(), '');
 });

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir, userInfo } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 const AGENT_FOLDERS = ['.agents', '.claude', '.cursor', '.grok', '.opencode'];
 const SKILL = join('skills', 'poteto-mode', 'SKILL.md');
@@ -11,6 +11,9 @@ const PR_COMMAND = /\bgh(?:\.exe)?(?:\s+-\S+(?:\s+[^-\s]\S*)?)*\s+pr(?:\s+-\S+(?
 const skillIn = (folder) => AGENT_FOLDERS.map((agent) => join(folder, agent, SKILL)).find(existsSync) ?? null;
 
 function folderWithSkill(folder) {
+  if (relative(homedir(), folder) === '') {
+    return null;
+  }
   if (skillIn(folder)) {
     return folder;
   }
