@@ -10,6 +10,7 @@ Name several with spaces or commas, for example: claude cursor
 Options:
   --project <folder>    Install into this folder instead of the current one.
   --with-instructions   Also install the personal instructions, which the agent loads every session.
+  --without-hooks       Do not install the hooks that stop code edits until pstack is read (Codex).
   -h, --help            Show this help.`;
 
 function requireFolder(value, option) {
@@ -21,13 +22,15 @@ function requireFolder(value, option) {
 }
 
 export function parseArguments(argv, currentFolder) {
-  const parsed = { agents: [], project: currentFolder, withInstructions: false, help: false };
+  const parsed = { agents: [], project: currentFolder, withInstructions: false, withHooks: true, help: false };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === '-h' || argument === '--help') {
       parsed.help = true;
     } else if (argument === '--with-instructions') {
       parsed.withInstructions = true;
+    } else if (argument === '--without-hooks') {
+      parsed.withHooks = false;
     } else if (argument === '--project') {
       parsed.project = requireFolder(argv[index + 1], '--project');
       index += 1;

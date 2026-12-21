@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-day.
 
+## Unreleased
+
+### Added
+
+- The pstack gate for Codex. Installing NoSlop for Codex adds hooks that stop code edits until pstack has been read in the session. Leave them out with `--without-hooks`.
+
 ## 2.0.0 (2026-12-20)
 
 **Read this before you update:** the optional personal instructions have changed. Agents now ask everything while planning and then work without interrupting, and they may push a branch themselves when the git hooks and checks are in place. Only you merge.
