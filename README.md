@@ -121,6 +121,7 @@ Old lint and type errors stop nothing, but the build and all tests must pass. Th
 | Before a push | The push check: `node checks/check.mjs` runs the same, the build and all tests on a clean copy of the commit. New tests also run on the old code, where they must fail. |
 | At the push | Git stops it if that exact commit is not green, or if it goes to `main`. |
 | Pull request | `node checks/pr.mjs` checks the description, pushes the branch to GitHub and fills in the test results. Only you merge. |
+| On GitHub, if you say yes | Every pull request may change at most 400 lines of code, and lint and tests run again on GitHub's computers. Tests, documentation, lint and lock files do not count. |
 
 **The dashboard** shows every branch with its title, time and result. Choose one to see which lint, type and secret checks ran, every file in the change, and what each test contains. It opens by itself when the check before a push starts. Open it yourself with:
 

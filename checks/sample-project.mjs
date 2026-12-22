@@ -64,7 +64,7 @@ export class SampleProject {
   }
 
   start(program, args, { variables = {}, input = '' } = {}) {
-    const outside = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('CLAUDE') && name !== 'CI'));
+    const outside = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('CLAUDE') && !['CI', 'GITHUB_ACTIONS'].includes(name)));
     const home = { HOME: this.temporary, USERPROFILE: this.temporary };
     const result = spawnSync(program, args, { cwd: this.folder, encoding: 'utf8', input, env: { ...outside, ...GIT_IDENTITY, ...home, ...variables, TEMP: this.temporary, TMP: this.temporary, TMPDIR: this.temporary } });
     return { status: result.status, output: result.stdout + result.stderr, answer: result.stdout };

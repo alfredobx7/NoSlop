@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { githubChecks } from './github-checks.mjs';
 import { addClaudeSettings, addLines, addPackages, addRules } from './merge.mjs';
 
 const TEMPLATES = fileURLToPath(new URL('../templates', import.meta.url));
@@ -38,6 +39,8 @@ function settingsFor({ 'own-check': ownChecks, 'own-hooks': ownHooks, kinds, tes
 }
 
 const has = ({ project }, file) => existsSync(join(project, file));
+
+const GITHUB_CHECKS = '.github/workflows/pull-request.yml';
 
 const PYTHON_LOCKS = ['uv.lock', 'poetry.lock'];
 const NODE_LOCKS = ['package-lock.json', 'yarn.lock', 'bun.lock', 'bun.lockb'];
@@ -90,6 +93,7 @@ export function planFiles(options) {
     { file: '.gitignore', change: (text) => addLines(text, IGNORED) },
     { file: '.gitattributes', change: (text) => addLines(text, ['/checks/** text eol=lf']) },
     { file: 'AGENTS.md', change: (text) => addRules(text, readTemplate('rules', 'AGENTS.md')) },
+    ...(options.github ? [{ file: GITHUB_CHECKS, change: () => githubChecks(readTemplate('github', GITHUB_CHECKS), (file) => has(options, file), hasPrivateTools(options)), isWhole: true }] : []),
     ...(options.claude ? [
       { file: '.claude/settings.json', change: (text) => addClaudeSettings(text, readTemplate('claude', '.claude', 'settings.json')) },
       ...(isSameFile(options.project, 'CLAUDE.md', 'AGENTS.md') ? [] : [{ file: 'CLAUDE.md', change: (text) => addLines(text, ['@AGENTS.md']) }]),

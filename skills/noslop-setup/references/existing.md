@@ -21,7 +21,7 @@ Ask only about what you cannot read from the project.
    - **Left alone:** files that already have other content.
    - **Hooks:** which exist, whether they are turned on, and what happens to them.
    - **To install:** from `check-computer.mjs`.
-4. Ask the questions in step 3 in the same message, and wait for one yes. Change nothing that is not on the list.
+4. Ask the questions in step 3, and [the question about GitHub](checks.md#on-github), in the same message, and wait for one yes. Change nothing that is not on the list.
 
 ## 3. Two tools for the same job
 
