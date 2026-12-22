@@ -1,0 +1,25 @@
+id: no-squeezed-text
+language: Css
+severity: error
+message: >-
+  overflow-wrap: anywhere is banned together with min-width: 0, and in a flex item without min-width: a long text next to it takes all the space, and this text is squeezed to one letter per line. Give it a share of the row that it always keeps instead, such as min-width: 30%, as .name does in skills/noslop-setup/templates/shared/checks/log-page/page.css. Then run node --test checks/log-page-layout.test.mjs, which measures the page in a real browser.
+files:
+  - 'skills/noslop-setup/templates/shared/checks/log-page/**'
+rule:
+  kind: block
+  all:
+    - has:
+        kind: declaration
+        regex: '^(overflow-wrap\s*:\s*anywhere|word-break\s*:\s*(break-all|break-word))\s*(!important\s*)?;?$'
+    - any:
+        - has:
+            kind: declaration
+            regex: '^min-width\s*:\s*0(px|%|rem|em)?\s*(!important\s*)?;?$'
+        - all:
+            - has:
+                kind: declaration
+                regex: '^flex(-grow|-shrink|-basis)?\s*:'
+            - not:
+                has:
+                  kind: declaration
+                  regex: '^min-width\s*:'

@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-
 
 ### Fixed
 
+- A long answer in the dashboard no longer squeezes the name of its check to one letter per line.
 - gitleaks no longer reports a checksum in `noslop-files.json`, the list that the installer writes, as a secret key. This stopped the setup when the agent folder was shared in git.
 - The files of the skills, such as `.claude/skills/`, no longer count as tests, code or settings of the project.
 - An update no longer makes you choose between your own changes in a skill and the new version. Changes in text files are merged. The installer asks only when both have changed the same lines. This works from the second update on, because the originals have to be saved first.

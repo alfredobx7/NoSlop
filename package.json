@@ -32,7 +32,7 @@
     "node": ">=18.17"
   },
   "scripts": {
-    "lint": "eslint .",
+    "lint": "eslint . && ast-grep scan --config lint/sgconfig.yml",
     "test": "node --test \"installer/*.test.mjs\" \"hooks/*.test.mjs\" \"lint/*.test.mjs\" \"checks/*.test.mjs\"",
     "setup:ruff": "python -m pip install --quiet --disable-pip-version-check --upgrade --target .tools/ruff ruff==0.17.8"
   },

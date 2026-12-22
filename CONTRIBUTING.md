@@ -4,7 +4,7 @@ Thanks for helping. This file says how to change a skill, add an agent and check
 
 ## Set up
 
-You need [Node.js](https://nodejs.org) 22 or later, [pnpm](https://pnpm.io), [Python](https://www.python.org) 3 and [gitleaks](https://github.com/gitleaks/gitleaks).
+You need [Node.js](https://nodejs.org) 22 or later, [pnpm](https://pnpm.io), [Python](https://www.python.org) 3, [gitleaks](https://github.com/gitleaks/gitleaks), and Chrome or Edge for the test that measures the dashboard.
 
 ```bash
 git clone https://github.com/alfredobx7/NoSlop.git
