@@ -64,6 +64,7 @@ export async function runChecks(repository, settings, { mode, noNewTest, onProgr
   const context = { repository, settings, base, mode };
   const checks = includeUncommitted ? await checkCode({ ...context, folder: repository.folder, changes }) : await runFull(context, changes, noNewTest, onProgress);
   const lookAt = [
+    ...(includeUncommitted && settings.ownChecks.length > 0 ? [`Not run here, only in the check before a push: ${settings.ownChecks.map(({ name }) => name).join(', ')}${settings.tools.length === 0 ? '. Nothing else is chosen, so this check looked at nothing' : ''}`] : []),
     ...(note ? [note] : []),
     ...(noNewTest ? [`No new test for this change. Reason given: ${noNewTest}`] : []),
     ...(settings.alsoCopy.length > 0 ? [`These files are outside git and were copied in: ${settings.alsoCopy.join(', ')}`] : []),

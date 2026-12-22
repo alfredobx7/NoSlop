@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
+import { describeEnvironment } from './environment.mjs';
 
 const AGENT_FOLDERS = /^\.(claude|agents|cursor|grok|opencode)\//;
 const CODE = { 'JavaScript, CSS or HTML (web)': /\.([cm]?jsx?|css|html)$/, 'TypeScript (typescript)': /(?<!\.d)\.([cm]?ts|tsx)$/, 'Python (python)': /\.py$/ };
@@ -27,6 +28,14 @@ const git = (...args) => {
 
 const show = (names) => (names.length === 0 ? 'none' : `${names.slice(0, MOST_NAMES).join(', ')}${names.length > MOST_NAMES ? ` and ${names.length - MOST_NAMES} more` : ''}`);
 const hooksIn = (folder) => (existsSync(folder) ? readdirSync(folder).filter((name) => /^(pre|post|commit|prepare)-/.test(name) && !name.endsWith('.sample')) : []);
+
+function readTracked(file) {
+  try {
+    return readFileSync(join(project, file), 'utf8');
+  } catch {
+    return '';
+  }
+}
 
 function describeHooks() {
   const turnedOn = git('config', 'core.hooksPath');
@@ -64,7 +73,9 @@ if (!git('rev-parse', '--show-toplevel')) {
   console.log([
     `Branch ${git('branch', '--show-current') || '(none)'}, ${waiting} uncommitted files${waiting > 0 ? '. Ask the user to commit or save them first.' : ''}`,
     '', 'Code:', ...Object.entries(CODE).map(([name, pattern]) => `  ${name}: ${matching(pattern).length} files`),
-    '', ...Object.entries(CONFIGS).map(([name, pattern]) => `${name}: ${show(matching(pattern))}`),
+    '', ...describeEnvironment(files, readTracked),
+    '', 'Details:',
+    ...Object.entries(CONFIGS).map(([name, pattern]) => `${name}: ${show(matching(pattern))}`),
     '', 'Git hooks:', ...describeHooks(),
     '', 'Commands in package.json:', ...(describeScripts(files).length > 0 ? describeScripts(files) : ['  none']),
     '', ...settingsInside(files), `Packages installed: ${['node_modules', '.venv', 'venv'].filter((folder) => existsSync(join(project, folder))).join(', ') || 'no. Install them before the checks, or types give false errors.'}`,
