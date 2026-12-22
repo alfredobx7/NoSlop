@@ -129,10 +129,10 @@ describe('an update', () => {
     }
   });
 
-  test('stops at a NoSlop file that the user has changed', () => {
+  test('leaves a NoSlop file that the user has changed alone when there is nothing new', () => {
     install('claude');
     put(SKILL, `${read(SKILL)}\nMy own rule.\n`);
-    assert.throws(() => install('claude'), /\.claude\/skills\/tdd \(changed after NoSlop installed it\)/);
+    install('claude');
     assert.match(read(SKILL), /My own rule/);
   });
 
