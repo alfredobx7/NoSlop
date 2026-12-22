@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { readJson, writeWhileOthersRead, writeWhole } from './files.mjs';
 import { kindOf } from './log-page/html.mjs';
 import { renderPage } from './log-page/page.mjs';
+import { NOT_WRITABLE, whyNotWritable } from './places.mjs';
 
 const RUNS_TO_KEEP = 20;
 const BRANCHES_TO_KEEP = 40;
@@ -49,7 +50,8 @@ export class Log {
     this.page = join(this.folder, 'latest.html');
     this.text = join(this.folder, 'latest.log');
     this.hasWarned = false;
-    this.tryTo(() => {
+    this.problem = whyNotWritable(mainFolder, join(this.runs, 'run.json'));
+    this.tryToWrite(() => {
       mkdirSync(this.runs, { recursive: true });
       writeWhileOthersRead(join(this.folder, '.gitignore'), '*\n');
     });
@@ -65,6 +67,15 @@ export class Log {
       this.hasWarned = true;
       return otherwise;
     }
+  }
+
+  tryToWrite(work) {
+    return this.tryTo(() => {
+      if (this.problem) {
+        throw new Error(`.checks${NOT_WRITABLE[this.problem]}. Replace it with a real folder.`);
+      }
+      return work();
+    });
   }
 
   pageOf(id) {
@@ -96,8 +107,8 @@ export class Log {
 
   showProgress(run, local) {
     const shown = { ...run, checks: run.checks.map(withoutOutput) };
-    this.tryTo(() => writeWhole(join(this.runs, `${run.id}.json`), `${JSON.stringify(shown)}\n`));
-    this.tryTo(() => this.writePages(shown, local));
+    this.tryToWrite(() => writeWhole(join(this.runs, `${run.id}.json`), `${JSON.stringify(shown)}\n`));
+    this.tryToWrite(() => this.writePages(shown, local));
   }
 
   latestPushChecks() {
@@ -113,10 +124,10 @@ export class Log {
   }
 
   save(run, local) {
-    this.tryTo(() => writeWhole(join(this.runs, `${run.id}.json`), `${JSON.stringify(run, null, 2)}\n`));
-    this.tryTo(() => this.removeOld('.json'));
-    this.tryTo(() => this.writePages(run, local, { withOthers: true }));
-    this.tryTo(() => this.removeOld('.html'));
-    this.tryTo(() => writeWhileOthersRead(this.text, `${runText(run)}\n\nFull output from every tool\n\n${run.checks.map(outputText).join('\n')}`));
+    this.tryToWrite(() => writeWhole(join(this.runs, `${run.id}.json`), `${JSON.stringify(run, null, 2)}\n`));
+    this.tryToWrite(() => this.removeOld('.json'));
+    this.tryToWrite(() => this.writePages(run, local, { withOthers: true }));
+    this.tryToWrite(() => this.removeOld('.html'));
+    this.tryToWrite(() => writeWhileOthersRead(this.text, `${runText(run)}\n\nFull output from every tool\n\n${run.checks.map(outputText).join('\n')}`));
   }
 }

@@ -17,6 +17,7 @@ The checks run lint, types, secrets, the build and the tests. A push needs a gre
    - Add `--build "<command>"` when there is a build, and `--base main` when there is no GitHub repository.
    - A project without `package.json` does not get one. The tools are then installed inside `.git`, so the project's own tools never see them.
    - It never changes a file that has other content. It lists those files, so show them to the user.
+   - It never writes through a link that leads out of the project, such as a `.gitignore` that several projects share. It then stops and changes nothing. Show the user the links, and never change what they point to.
    - Add `--github` when the user says yes to checks on GitHub. See [On GitHub](#on-github).
    - Add `--own-check "<name>=<command>"` for a lint command that the project already has.
    - Add `--own-hooks <folder>` when the project keeps git hooks in a folder.

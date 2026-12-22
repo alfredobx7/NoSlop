@@ -115,7 +115,7 @@ The skills tell an agent how to work. The checks make sure that it did. Set them
 /noslop-setup
 ```
 
-The skill reads the project, shows one list of what it wants to install and add, and starts after your yes. Your own files, lint rules and git hooks stay, but some files get extra lines, such as `package.json` and `AGENTS.md`.
+The skill reads the project, shows one list of what it wants to install and add, and starts after your yes. Your own files, lint rules and git hooks stay, but some files get extra lines, such as `package.json` and `AGENTS.md`. It never changes anything outside the project: if a file is a link to somewhere else, it stops and tells you.
 
 Old lint and type errors stop nothing, but the build and all tests must pass. The rules are strict: new code comments (except `WHY:` with a reason and a link), timers and `useEffect` are stopped. Changed code needs a new or changed test, or a stated reason.
 

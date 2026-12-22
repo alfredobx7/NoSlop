@@ -1,8 +1,9 @@
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { agentsToSetUp, hookFiles } from './agent-hooks.mjs';
 import { githubChecks } from './github-checks.mjs';
+import { checkPlaces, writeInside } from './stay-inside.mjs';
 import { addLines, addPackages, addRules } from './merge.mjs';
 
 const TEMPLATES = fileURLToPath(new URL('../templates', import.meta.url));
@@ -124,12 +125,13 @@ export function writeFiles(project, files, onlyList = false) {
     const path = join(project, file);
     const old = existsSync(path) ? readFileSync(path, 'utf8') : null;
     const text = change(old);
-    return { file, path, text, isNew: old === null, isSame: old !== null && sameText(old, text), isKept: Boolean(isWhole) && old !== null && !sameText(old, text) };
+    return { file, text, isNew: old === null, isSame: old !== null && sameText(old, text), isKept: Boolean(isWhole) && old !== null && !sameText(old, text) };
   });
   const toWrite = planned.filter(({ isSame, isKept }) => !isSame && !isKept);
-  for (const { path, text } of onlyList ? [] : toWrite) {
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, text);
+  if (onlyList) {
+    checkPlaces(project, toWrite.map(({ file }) => file));
+  } else {
+    writeInside(project, toWrite);
   }
   return { added: toWrite.filter(({ isNew }) => isNew).map(({ file }) => file), extended: toWrite.filter(({ isNew }) => !isNew).map(({ file }) => file), kept: planned.filter(({ isKept }) => isKept).map(({ file }) => file) };
 }

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { writeTextFile } from './files.mjs';
-import { NOT_WRITABLE, whyNotWritable } from './places.mjs';
+import { NOT_WRITABLE, whyNotWritable } from '../skills/noslop-setup/templates/shared/checks/places.mjs';
 
 const FRONTMATTER = /^---\n(?<header>[\s\S]*?)\n---(?:\n(?<body>[\s\S]*))?$/;
 const ONE_LINE_DESCRIPTION = /^description:[ \t]+[^\s>|].*$/m;

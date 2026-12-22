@@ -3,6 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Repository } from '../git.mjs';
+import { NOT_WRITABLE, whyNotWritable } from '../places.mjs';
 import { ownHookNames } from './own-git-hooks.mjs';
 
 const OURS = ['pre-commit', 'pre-merge-commit', 'commit-msg', 'pre-push'];
@@ -19,6 +20,13 @@ ${whenMissing(name)}
 fi
 exec node "$checks" ${name} "$@"
 `;
+
+function checkPlaces(repository, folder, names) {
+  const problems = names.map((name) => ({ name, problem: whyNotWritable(repository.commonFolder, join(folder, name)) })).filter(({ problem }) => problem);
+  if (problems.length > 0) {
+    throw new Error(`Nothing was changed. These hooks in ${folder} cannot be written safely:\n${problems.map(({ name, problem }) => `  ${name}${problem === 'outside' ? ' (outside .git, through a link)' : NOT_WRITABLE[problem]}`).join('\n')}\nWhat a link points to may be used elsewhere. Ask the user. To go on, replace the link with a real folder or file. To keep the hooks, copy them to a folder in the project, such as .githooks, and set "ownHooks": ".githooks" in checks/settings.json.`);
+  }
+}
 
 function checkThatNothingIsLost(repository, folder, names, replace) {
   const other = repository.tryGit('config', 'core.hooksPath');
@@ -37,6 +45,7 @@ function turnOn({ replace }) {
   const folder = join(repository.commonFolder, 'hooks');
   const own = ownHookNames(repository);
   const names = [...new Set([...OURS, ...own])];
+  checkPlaces(repository, folder, names);
   checkThatNothingIsLost(repository, folder, names, replace);
   const path = relative(repository.folder, join(here, 'git-hook.mjs')).replaceAll('\\', '/');
   mkdirSync(folder, { recursive: true });
