@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { randomInt } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, rmSync } from 'node:fs';
 import { createServer as createWebServer, request } from 'node:http';
@@ -8,6 +9,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { sampleProject } from './sample-change.mjs';
 
+const LOWEST_TEST_PORT = 20_000;
+const HIGHEST_TEST_PORT = 30_000;
 const HOOK = join('checks', 'hooks', 'start-dashboard.mjs');
 
 let projects;
@@ -30,11 +33,8 @@ async function takePort(port) {
 }
 
 async function freePorts() {
-  const server = await takePort(0);
-  const { port } = server.address();
-  server.close();
-  await once(server, 'close');
-  return port < 65000 && (await isFree(port + 1)) ? port : freePorts();
+  const port = randomInt(LOWEST_TEST_PORT, HIGHEST_TEST_PORT);
+  return (await isFree(port)) && (await isFree(port + 1)) ? port : freePorts();
 }
 
 const run = (project, script, args = [], more = {}) => project.start(process.execPath, [script, ...args], { variables: { NOSLOP_DASHBOARD_PORT: String(firstPort), ...more }, input: '{ "hook_event_name": "SessionStart" }' });
