@@ -14,7 +14,7 @@ NoSlop is my workflow for building software with AI agents, packaged so anyone c
 
 At its core are two parts I wrote myself:
 
-- **The rules.** How the agent plans, tests, writes and hands over work. Ask everything while planning, then work without interrupting. Test first. No comments in code, except `WHY:` with a reason and a link. One branch per change. Only you merge. They are [optional](#personal-instructions-optional): add `--with-instructions` when you install.
+- **The rules.** How the agent plans, tests, writes and hands over work. Ask everything while planning, then work without interrupting. Test first. No comments in code, except `WHY:` with a reason and a link to prove why the code is written in that way. One branch per change. They are [optional](#personal-instructions-optional): add `--with-instructions` when you install.
 - **`noslop-setup` and the checks.** One command adds the [checks](#checks-for-your-project) to any project, new or old. Git then stops code that has not passed them, and a dashboard shows you what really ran.
 
 Around that core I have added skills from other projects, and made them work with the rules:
