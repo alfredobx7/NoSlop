@@ -5,5 +5,5 @@ import { Dashboard } from '../dashboard-server.mjs';
 if (!process.env.CI) {
   const dashboard = new Dashboard(import.meta.dirname);
   process.chdir(tmpdir());
-  await dashboard.stay(portsFor());
+  await dashboard.startSession(portsFor());
 }

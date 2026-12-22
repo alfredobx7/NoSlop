@@ -33,7 +33,7 @@ async function main({ port, project, background, stop, address: wantsAddress }) 
     return found ? `The dashboard is on ${addressOf(found)}.` : NOT_RUNNING;
   }
   if (background) {
-    await dashboard.stay(ports, tellTheHook);
+    await dashboard.startSession(ports, tellTheHook);
     return '';
   }
   const { isStarted, address } = await dashboard.start(ports);

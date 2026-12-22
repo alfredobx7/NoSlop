@@ -2,9 +2,14 @@ import { spawn } from 'node:child_process';
 
 const OPENERS = { win32: ['rundll32', 'url.dll,FileProtocolHandler'], darwin: ['open'], linux: ['xdg-open'] };
 
-function opener() {
+const WINDOWS_ITSELF = ['explorer.exe'];
+
+function opener(path) {
   const chosen = process.env.NOSLOP_BROWSER;
-  return chosen ? JSON.parse(chosen) : OPENERS[process.platform];
+  if (chosen) {
+    return JSON.parse(chosen);
+  }
+  return process.platform === 'win32' && path.startsWith('http://') ? WINDOWS_ITSELF : OPENERS[process.platform];
 }
 
 export function openPage(path) {
@@ -13,7 +18,7 @@ export function openPage(path) {
     return;
   }
   try {
-    const [program, ...args] = opener();
+    const [program, ...args] = opener(path);
     const child = spawn(program, [...args, path], { detached: true, stdio: 'ignore', windowsHide: true });
     child.on('error', askTheUser);
     child.unref();

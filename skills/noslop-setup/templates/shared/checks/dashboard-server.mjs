@@ -1,9 +1,11 @@
 import { once } from 'node:events';
+import { basename } from 'node:path';
 import { createServer, request } from 'node:http';
 import { ask, askShortly, listens, nameOf, ONLY_THIS_COMPUTER, portsOf, PROJECT_HEADER, STAY_HEADER, STOP_HEADER } from './dashboard-ports.mjs';
 import { Repository } from './git.mjs';
 import { localBranches } from './log-page/branch-list.mjs';
-import { renderPage } from './log-page/page.mjs';
+import { openPage } from './log-page/open-page.mjs';
+import { renderEmptyPage, renderPage } from './log-page/page.mjs';
 import { Log } from './log.mjs';
 import { settingsFor } from './settings-for.mjs';
 
@@ -41,10 +43,22 @@ export class Dashboard {
     }
   }
 
+  mayOpenPage() {
+    try {
+      return settingsFor(this.repository, 'fast').openLog;
+    } catch {
+      return false;
+    }
+  }
+
   pageFor(path) {
     const runs = this.log.readRuns().reverse();
     const id = /^\/runs\/([\w-]+)\.html$/.exec(path)?.[1];
-    const run = id ? runs.find((candidate) => candidate.id === id) : ['/', '/latest.html'].includes(path) && runs[0];
+    const isStart = ['/', '/latest.html'].includes(path);
+    if (isStart && runs.length === 0) {
+      return renderEmptyPage(basename(this.repository.mainFolder));
+    }
+    const run = id ? runs.find((candidate) => candidate.id === id) : isStart && runs[0];
     return run ? renderPage(run, { runs, local: this.log.tryTo(() => localBranches(this.repository, this.findBase()), null), isLatest: !id }) : null;
   }
 
@@ -93,10 +107,19 @@ export class Dashboard {
     throw new Error(`Port ${ports.join(', ')} is already used by another program. Choose another: node checks/dashboard.mjs --port 4800`);
   }
 
-  async stay(ports, tell = () => {}) {
-    const { isStarted, port, address } = await this.start(ports);
-    tell({ address });
-    return isStarted || (await isNotNeeded(port, this.stays)) || this.stay(ports);
+  async stay(ports, welcome = () => {}) {
+    const found = await this.start(ports);
+    welcome(found);
+    return found.isStarted || (await isNotNeeded(found.port, this.stays)) || this.stay(ports);
+  }
+
+  startSession(ports, tell = () => {}) {
+    return this.stay(ports, ({ isStarted, address }) => {
+      if (isStarted && this.mayOpenPage()) {
+        openPage(address);
+      }
+      tell({ address });
+    });
   }
 
   find(ports) {
