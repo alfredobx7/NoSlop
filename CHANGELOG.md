@@ -11,7 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-
 
 ### Changed
 
-- The dashboard starts by itself with every new session in Claude Code and Codex. `/noslop-setup` always sets this up, and `update-checks.mjs` adds it to projects that already have the checks. Every project gets a port of its own, `node checks/dashboard.mjs --address` says where it is, and `--stop` stops it.
+- The dashboard starts by itself with every new session in Claude Code and Codex, and opens in the browser. `/noslop-setup` always sets this up, and `update-checks.mjs` adds it to projects that already have the checks. Every project gets a port of its own, `node checks/dashboard.mjs --address` says where it is, and `--stop` stops it.
 
 ## 2.0.0 (2026-12-20)
 

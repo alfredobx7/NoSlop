@@ -123,7 +123,7 @@ Old lint and type errors stop nothing, but the build and all tests must pass. Th
 | Pull request | `node checks/pr.mjs` checks the description, pushes the branch to GitHub and fills in the test results. Only you merge. |
 | On GitHub, if you say yes | Every pull request may change at most 400 lines of code, and lint and tests run again on GitHub's computers. Tests, documentation, lint and lock files do not count. |
 
-**The dashboard** shows every branch with its title, time and result. Choose one to see which lint, type and secret checks ran, every file in the change, and what each test contains. It starts by itself with every new session in Claude Code and Codex, and `node checks/dashboard.mjs --address` says where it is. `/noslop-setup` always sets that up. Start it yourself with:
+**The dashboard** shows every branch with its title, time and result. Choose one to see which lint, type and secret checks ran, every file in the change, and what each test contains. It starts by itself with every new session in Claude Code and Codex and opens in your browser, unless it is already running. Set `"openLog": false` in `checks/settings.json` to never open pages. `node checks/dashboard.mjs --address` says where it is. `/noslop-setup` always sets this up. Start it yourself with:
 
 ```bash
 node checks/dashboard.mjs

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, rmSync } from 'node:fs';
-import { request } from 'node:http';
+import { createServer as createWebServer, request } from 'node:http';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
@@ -62,9 +62,45 @@ describe('a new session', () => {
     assert.equal(first.status, 0, first.output);
     assert.equal(contextIn(first).hookEventName, 'SessionStart');
     assert.equal(addressIn(first), `http://localhost:${firstPort}`, first.output);
-    assert.equal(await statusOf(addressIn(first)), 404);
+    assert.equal(await statusOf(addressIn(first)), 200);
     assert.equal(addressIn(startSession(projects[0])), addressIn(first));
     assert.ok(await isFree(firstPort + 1));
+  });
+
+  test('opens the page when the dashboard starts, not when it is already there or when the settings say no', { timeout: 120_000 }, async (context) => {
+    const [project] = projects;
+    const opened = [];
+    const browser = createWebServer(({ headers }, response) => {
+      response.end();
+      if (headers.session) {
+        opened.push(`${headers.session} ${headers.page}`);
+        browser.emit('opened');
+      }
+    }).listen(0, '127.0.0.1');
+    context.after(() => browser.close());
+    await once(browser, 'listening');
+    const start = (session, openLog = true) => {
+      project.changeSettings({ openLog });
+      const program = `fetch("http://127.0.0.1:${browser.address().port}", { headers: { session: "${session}", page: process.argv[1] } })`;
+      startSession(project, { NOSLOP_BROWSER: JSON.stringify([process.execPath, '-e', program]) });
+    };
+    start('first');
+    await once(browser, 'opened');
+    start('second');
+    stop(project);
+    start('quiet', false);
+    stop(project);
+    start('last');
+    await once(browser, 'opened');
+    assert.deepEqual(opened, [`first http://localhost:${firstPort}`, `last http://localhost:${firstPort}`]);
+  });
+
+  test('shows a page that explains itself when nothing has been checked', async () => {
+    const address = addressIn(startSession(projects[0]));
+    const page = await (await fetch(address.replace('localhost', '127.0.0.1'))).text();
+    assert.match(page, /<h1>No checks yet<\/h1>[\s\S]*node checks\/check\.mjs/);
+    assert.match(page, /http-equiv="refresh"/);
+    assert.equal(await statusOf(`${address}/runs/none.html`), 404);
   });
 
   test('of another project gets a dashboard of its own', async () => {
@@ -114,7 +150,9 @@ describe('a new session', () => {
     const dashboard = spawn(process.execPath, [join('checks', 'dashboard.mjs'), '--background'], { cwd: project.folder, env: { ...process.env, NOSLOP_DASHBOARD_PORT: String(firstPort) }, stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
     dashboard.disconnect();
     const stateOf = () => statusOf(`http://localhost:${firstPort}`).catch(() => (dashboard.exitCode === null ? stateOf() : 'stopped'));
-    assert.equal(await stateOf(), 404);
+    assert.equal(await stateOf(), 200);
+    stop(project);
+    await once(dashboard, 'exit');
   });
 
   test('on a build server starts nothing', async () => {

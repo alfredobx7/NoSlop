@@ -102,3 +102,8 @@ aside p b { color: var(--text); font-weight: 400; }
   .name { flex-basis: 60%; }
   .tag + .name { flex-basis: calc(100% - 80px); }
 }
+
+.empty p {
+  margin: 12px 0;
+  max-width: 640px;
+}
