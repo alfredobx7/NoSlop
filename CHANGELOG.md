@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-
 
 ### Fixed
 
+- gitleaks no longer reports a checksum in `noslop-files.json`, the list that the installer writes, as a secret key. This stopped the setup when the agent folder was shared in git.
+- The files of the skills, such as `.claude/skills/`, no longer count as tests, code or settings of the project.
 - An update no longer makes you choose between your own changes in a skill and the new version. Changes in text files are merged. The installer asks only when both have changed the same lines. This works from the second update on, because the originals have to be saved first.
 - `/noslop-setup` no longer changes files outside the project. If a file or folder, such as `.gitignore` or `.claude`, is a link that leads out of it, adding or updating the checks stops before anything is written. Turning on the git hooks does the same when git's hooks folder is shared.
 - The installer no longer overwrites your own skills, subagents, documents, hooks or instructions with the same name. It checks everything first, changes nothing when there is a conflict, and lets you choose `--keep-mine` or `--replace`. **If you installed NoSlop before, the next update asks once.**
@@ -17,6 +19,8 @@ Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-
 
 ### Changed
 
+- `/noslop-setup` is now a guide where you choose. It goes through the development environment one area at a time, recommends a tool and says why, and you take it, choose another one or skip it. Only what you chose is added.
+- In a project that already has code, `/noslop-setup` first shows everything the project has and whether it works. It then suggests only what is missing. Biome is no longer added next to ESLint.
 - The dashboard starts by itself with every new session in Claude Code and Codex, and opens in the browser. `/noslop-setup` always sets this up, and `update-checks.mjs` adds it to projects that already have the checks. Every project gets a port of its own, `node checks/dashboard.mjs --address` says where it is, and `--stop` stops it.
 
 ## 2.0.0 (2026-12-20)

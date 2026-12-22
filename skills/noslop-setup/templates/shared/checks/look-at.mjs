@@ -1,4 +1,4 @@
-import { SETTINGS_FILE } from './settings.mjs';
+import { AGENT_FOLDERS, SETTINGS_FILE } from './settings.mjs';
 
 const named = (list, text) => list.map(({ from, file }) => `${file === from ? file : `${from} -> ${file}`}: ${text}`);
 
@@ -22,12 +22,18 @@ function changedSettings(repository, settings, base, changes) {
   return [...(count > 0 ? [`The checks are new in this project (${count} files).`] : []), ...named(changed.filter((change) => !isNew(change)), 'the settings for the checks have changed')];
 }
 
+function agentFiles(changes) {
+  const [first, ...others] = changes.filter(({ status, file }) => status !== 'D' && AGENT_FOLDERS.test(file)).map(({ file }) => file);
+  return first ? [`${first}${others.length > 0 ? ` and ${others.length} more` : ''}: in an agent folder, so not linted and not counted as code or tests`] : [];
+}
+
 export function thingsToLookAt(repository, settings, base, changes) {
   const isPackageWithNewScripts = ({ status, from, file }) => /(^|\/)package\.json$/.test(file) && status === 'M' && scriptsIn(repository.read(base, from)) !== scriptsIn(repository.read('HEAD', file));
   const localAttributes = repository.hasLocalAttributes() ? ['.git/info/attributes: rules outside the commit can change what the checks see'] : [];
   return [
     ...(MAIN_BRANCH.test(settings.base) ? [] : [`This change is compared with ${settings.base}, not with main.`]),
     ...localAttributes,
+    ...agentFiles(changes),
     ...changedSettings(repository, settings, base, changes),
     ...named(changes.filter(isPackageWithNewScripts), 'the commands in package.json have changed'),
     ...named(changes.filter(({ status, from }) => status === 'D' && settings.isTest(from)), 'an old test is deleted'),

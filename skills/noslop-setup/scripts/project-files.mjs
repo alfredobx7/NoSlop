@@ -2,14 +2,14 @@ import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, statSyn
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { agentsToSetUp, hookFiles } from './agent-hooks.mjs';
+import { privateToolsFile, settingsFile } from './check-settings.mjs';
+import { isFileFor, packagesOf } from './chosen-tools.mjs';
 import { githubChecks } from './github-checks.mjs';
 import { checkPlaces, writeInside } from './stay-inside.mjs';
 import { addLines, addPackages, addRules } from './merge.mjs';
 
 const TEMPLATES = fileURLToPath(new URL('../templates', import.meta.url));
-const TOOLS = { web: ['biome'], typescript: ['biome', 'typescript'], python: ['ruff', 'pyright'] };
 const FOLDERS = { web: ['web'], typescript: ['web', 'typescript'], python: ['python'] };
-const PACKAGES = { biome: '@biomejs/biome', 'ast-grep': '@ast-grep/cli', typescript: 'typescript', pyright: 'pyright' };
 const IGNORED = ['node_modules/', '.tools/', '.env', '.venv/', '__pycache__/'];
 
 export const readTemplate = (...path) => readFileSync(join(TEMPLATES, ...path), 'utf8');
@@ -22,22 +22,13 @@ function filesIn(folder) {
 
 export const newestVersions = () => JSON.parse(readTemplate('versions.json'));
 
-export function checkFiles(isThere) {
+const COMMENT_RULE = /^checks\/rules\/no-comments-/;
+
+export function checkFiles(isThere, tools) {
   const ours = ['shared', 'web', 'typescript', 'python'].flatMap((folder) => filesIn(folder).map(({ file, change }) => ({ file, change, isShared: folder === 'shared' })));
-  return ours.filter(({ file, isShared }) => file.startsWith('checks/') && (isShared || isThere(file))).map(({ file, change }) => ({ file, text: change() }));
-}
-
-function readOwnCheck(text) {
-  const [name, ...command] = text.split('=');
-  if (!name.trim() || command.join('=').trim() === '') {
-    throw new Error('Write --own-check "<name>=<command>", such as "Project lint=npm run lint".');
-  }
-  return { name: name.trim(), command: command.join('=').trim() };
-}
-
-function settingsFor({ 'own-check': ownChecks, 'own-hooks': ownHooks, kinds, tests, 'test-file': testFile, build, base, screenshots }) {
-  const tools = [...new Set([...kinds.flatMap((kind) => TOOLS[kind]), 'ast-grep', 'gitleaks'])];
-  return { base, tools, tests: { all: tests, file: testFile.split(' ') }, ...(build ? { build } : {}), ...(ownHooks ? { ownHooks } : {}), ...(ownChecks.length > 0 ? { ownChecks: ownChecks.map(readOwnCheck) } : {}), screenshots: Boolean(screenshots) };
+  const hasCommentRules = ours.some(({ file }) => COMMENT_RULE.test(file) && isThere(file));
+  const isWanted = (file) => isFileFor(tools, file) && (hasCommentRules || !COMMENT_RULE.test(file));
+  return ours.filter(({ file, isShared }) => file.startsWith('checks/') && isWanted(file) && (isShared || isThere(file))).map(({ file, change }) => ({ file, text: change() }));
 }
 
 const has = ({ project }, file) => existsSync(join(project, file));
@@ -49,9 +40,9 @@ const GITHUB_CHECKS = '.github/workflows/pull-request.yml';
 const PYTHON_LOCKS = ['uv.lock', 'poetry.lock'];
 const NODE_LOCKS = ['package-lock.json', 'yarn.lock', 'bun.lock', 'bun.lockb'];
 
-export const needsOwnRuff = (options) => options.kinds.includes('python') && !PYTHON_LOCKS.some((file) => has(options, file));
+export const needsOwnRuff = (options) => options.tools.includes('ruff') && !PYTHON_LOCKS.some((file) => has(options, file));
 
-export const hasPrivateTools = (options) => !has(options, 'package.json') || needsOwnRuff(options);
+export const hasPrivateTools = (options) => (!has(options, 'package.json') && packagesOf(options.tools).length > 0) || needsOwnRuff(options);
 
 function targetOf(path) {
   const isLink = lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink();
@@ -78,27 +69,42 @@ function ownSettingsFor(options, file) {
   return (SAME_SETTINGS[file] ?? []).find(isOwn)?.[0] ?? null;
 }
 
-export const settingsElsewhere = (options) => Object.keys(SAME_SETTINGS).map((file) => ({ file, own: ownSettingsFor(options, file) })).filter(({ own }) => own !== null);
+export const settingsElsewhere = (options) => Object.keys(SAME_SETTINGS).filter((file) => isFileFor(options.tools, file)).map((file) => ({ file, own: ownSettingsFor(options, file) })).filter(({ own }) => own !== null);
+
+const NO_COMMENTS = /^- No comments in code.*$/m;
+const COMMENTS_ALLOWED = '- Comments in code are allowed. The user chose this for the project, and it goes before what a skill says.';
+
+function hasRemovedCommentRules({ project }) {
+  const folder = join(project, 'checks', 'rules');
+  const settings = join(project, 'checks', 'settings.json');
+  const hadAstGrep = existsSync(settings) && /"ast-grep"/.test(readFileSync(settings, 'utf8'));
+  return hadAstGrep && !(existsSync(folder) && readdirSync(folder).some((name) => COMMENT_RULE.test(`checks/rules/${name}`)));
+}
+
+function rulesFor(bansComments) {
+  const rules = readTemplate('rules', 'AGENTS.md');
+  return bansComments ? rules : rules.replace(NO_COMMENTS, COMMENTS_ALLOWED);
+}
 
 export function planFiles(options) {
-  const settings = settingsFor(options);
+  const bansComments = options.tools.includes('ast-grep') && !hasRemovedCommentRules(options);
   const { npm: versions, python } = JSON.parse(readTemplate('versions.json'));
-  const packages = Object.fromEntries(settings.tools.filter((tool) => PACKAGES[tool]).map((tool) => [PACKAGES[tool], versions[PACKAGES[tool]]]));
+  const packages = Object.fromEntries(packagesOf(options.tools).map((name) => [name, versions[name]]));
   const own = { ...(has(options, 'package.json') ? {} : { npm: packages }), ...(needsOwnRuff(options) ? { python } : {}) };
   const agents = agentsIn(options);
   const folders = [...new Set(['shared', ...options.kinds.flatMap((kind) => FOLDERS[kind])])];
   return [
-    ...folders.flatMap(filesIn).filter(({ file }) => ownSettingsFor(options, file) === null),
-    { file: 'checks/settings.json', change: () => `${JSON.stringify(settings, null, 2)}\n`, isWhole: true },
+    ...folders.flatMap(filesIn).filter(({ file }) => isFileFor(options.tools, file) && (bansComments || !COMMENT_RULE.test(file)) && ownSettingsFor(options, file) === null),
+    settingsFile(options),
     ...(own.npm ? [] : [
       { file: 'package.json', change: (text) => addPackages(text, packages) },
-      ...(NODE_LOCKS.some((file) => has(options, file)) ? [] : [{ file: 'pnpm-workspace.yaml', change: () => readTemplate('pnpm', 'pnpm-workspace.yaml'), isWhole: true }]),
+      ...(NODE_LOCKS.some((file) => has(options, file)) || !options.tools.includes('ast-grep') ? [] : [{ file: 'pnpm-workspace.yaml', change: () => readTemplate('pnpm', 'pnpm-workspace.yaml'), isWhole: true }]),
     ]),
-    ...(hasPrivateTools(options) ? [{ file: 'checks/tools.json', change: () => `${JSON.stringify(own, null, 2)}\n`, isWhole: true }] : []),
+    ...(hasPrivateTools(options) ? [privateToolsFile(options, own)] : []),
     { file: '.gitignore', change: (text) => addLines(text, IGNORED) },
     { file: '.gitattributes', change: (text) => addLines(text, ['/checks/** text eol=lf']) },
-    { file: 'AGENTS.md', change: (text) => addRules(text, readTemplate('rules', 'AGENTS.md')) },
-    ...(options.github ? [{ file: GITHUB_CHECKS, change: () => githubChecks(readTemplate('github', GITHUB_CHECKS), (file) => has(options, file), hasPrivateTools(options)), isWhole: true }] : []),
+    { file: 'AGENTS.md', change: (text) => addRules(text, rulesFor(bansComments)) },
+    ...(options.github ? [{ file: GITHUB_CHECKS, change: () => githubChecks(readTemplate('github', GITHUB_CHECKS), (file) => has(options, file), { hasPrivateTools: hasPrivateTools(options), findsSecrets: options.tools.includes('gitleaks') }), isWhole: true }] : []),
     ...hookFiles(agents, readTemplate),
     ...(agents.some(({ name }) => name === 'Claude Code') && !isSameFile(options.project, 'CLAUDE.md', 'AGENTS.md') ? [{ file: 'CLAUDE.md', change: (text) => addLines(text, ['@AGENTS.md']) }] : []),
   ];

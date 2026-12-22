@@ -3,7 +3,7 @@ const END = '<!-- noslop:end -->';
 const RULES = new RegExp(`${START}[\\s\\S]*?${END}\\n?`);
 const BYTE_ORDER_MARK = /^\uFEFF/;
 
-function parse(text, file) {
+export function parse(text, file) {
   let value;
   try {
     value = JSON.parse((text ?? '{}').replace(BYTE_ORDER_MARK, ''));
@@ -16,7 +16,7 @@ function parse(text, file) {
   return value;
 }
 
-function write(value, old) {
+export function write(value, old) {
   const indent = /^\{\r?\n([ \t]+)/.exec(old ?? '')?.[1] ?? 2;
   const text = `${JSON.stringify(value, null, indent)}\n`;
   return old?.includes('\r\n') ? text.replaceAll('\n', '\r\n') : text;
@@ -34,13 +34,13 @@ export function addPackages(text, packages) {
   const old = parse(text, 'package.json');
   const known = { ...old.dependencies, ...old.devDependencies };
   const missing = Object.entries(packages).filter(([name]) => !(name in known));
-  const built = new Set([...(old.pnpm?.onlyBuiltDependencies ?? []), '@ast-grep/cli']);
+  const pnpm = '@ast-grep/cli' in packages ? { pnpm: { ...old.pnpm, onlyBuiltDependencies: [...new Set([...(old.pnpm?.onlyBuiltDependencies ?? []), '@ast-grep/cli'])] } } : {};
   return write({
     ...(text === null ? { private: true } : {}),
     ...old,
     scripts: { check: 'node checks/check.mjs', ...old.scripts },
     devDependencies: { ...old.devDependencies, ...Object.fromEntries(missing) },
-    pnpm: { ...old.pnpm, onlyBuiltDependencies: [...built] },
+    ...pnpm,
   }, text);
 }
 

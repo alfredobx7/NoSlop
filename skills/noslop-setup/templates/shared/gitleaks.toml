@@ -1,6 +1,13 @@
 [extend]
 useDefault = true
 
+[[allowlists]]
+description = "The checksums of the installed files, in the list that the NoSlop installer writes."
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)\.(claude|agents|cursor|grok|opencode)/noslop-files\.json$''']
+regexes = ['''^[0-9a-f]{64}$''']
+
 [[rules]]
 id = "password-in-code"
 description = "A password is written in the code. Read it from an environment variable instead, keep the real value in .env, and change the password if it was ever committed."

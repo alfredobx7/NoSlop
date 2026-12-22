@@ -21,6 +21,8 @@ const DEFAULTS = {
   notCountedFiles: '(^|/)(tests?|__tests__|docs?|lint)/',
 };
 
+export const AGENT_FOLDERS = /^\.(claude|agents|cursor|grok|opencode)\//;
+
 const OTHER_CODE = /\.(sh|bash|ps1|psm1|bat|cmd|sql|graphql|go|rs|java|kts?|cs|rb|php|swift|dart|c|cc|cpp|h|hpp)$/i;
 
 const ALWAYS_SETTINGS = new RegExp('(^|/)(\\.gitignore|\\.ignore|\\.gitattributes|pytest\\.ini|tox\\.ini|setup\\.cfg|conftest\\.py|(vitest|jest|vite|playwright)\\.config\\.[^/]+)$|^checks/(?!.*\\.test\\.mjs$)');
@@ -38,8 +40,8 @@ export function readSettings(text) {
     throw new SettingsError(`${SETTINGS_FILE} could not be read: ${error.message}`);
   }
   const unknown = (given?.tools ?? []).filter((name) => !TOOL_NAMES.includes(name));
-  if (!Array.isArray(given?.tools) || given.tools.length === 0 || unknown.length > 0) {
-    throw new SettingsError(`${SETTINGS_FILE} needs "tools", a list with one or more of: ${TOOL_NAMES.join(', ')}.${unknown.length > 0 ? ` Unknown: ${unknown.join(', ')}.` : ''}`);
+  if (!Array.isArray(given?.tools) || (given.tools.length === 0 && !(given.ownChecks?.length > 0)) || unknown.length > 0) {
+    throw new SettingsError(`${SETTINGS_FILE} needs "tools", a list with one or more of: ${TOOL_NAMES.join(', ')}. It may be empty only when "ownChecks" has a check.${unknown.length > 0 ? ` Unknown: ${unknown.join(', ')}.` : ''}`);
   }
   if (typeof given.tests?.all !== 'string' || given.tests.all.trim() === '' || !Array.isArray(given.tests?.file) || given.tests.file.length === 0) {
     throw new SettingsError(`${SETTINGS_FILE} needs "tests" with "all", the command that runs every test, and "file", the program and arguments that run one test file, such as ["node", "--test"].`);
@@ -63,14 +65,14 @@ export function readSettings(text) {
   }
   const matcher = (name) => {
     const pattern = new RegExp(settings[name]);
-    return (file) => pattern.test(file);
+    return (file) => pattern.test(file) && !AGENT_FOLDERS.test(file);
   };
   const isTest = matcher('testFiles');
   const isNamedSettings = matcher('settingsFiles');
-  const isSettings = (file) => ALWAYS_SETTINGS.test(file) || isNamedSettings(file);
+  const isSettings = (file) => (ALWAYS_SETTINGS.test(file) && !AGENT_FOLDERS.test(file)) || isNamedSettings(file);
   const isCode = matcher('codeFiles');
   const isVisible = matcher('visibleFiles');
   const isNotCounted = matcher('notCountedFiles');
-  const countsAsCode = (file) => (isCode(file) || isVisible(file) || OTHER_CODE.test(file)) && !isTest(file) && !isSettings(file) && !isNotCounted(file);
+  const countsAsCode = (file) => (isCode(file) || isVisible(file) || OTHER_CODE.test(file)) && !AGENT_FOLDERS.test(file) && !isTest(file) && !isSettings(file) && !isNotCounted(file);
   return { ...settings, mostSeconds: settings.mostMinutes * 60, isTest, isSettings, countsAsCode, isVisible: (file) => isVisible(file) && !isTest(file), isCode: (file) => isCode(file) && !isTest(file) && !isSettings(file) && !/\.d\.ts$/.test(file) };
 }

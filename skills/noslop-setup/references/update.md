@@ -9,9 +9,11 @@ The checks in a project are copies. Updating NoSlop itself does not change them.
 3. Run `node <this skill's folder>/scripts/update-checks.mjs`. It replaces our files in `checks/`. It also adds the hook that starts the dashboard, in `.claude/settings.json` and `.codex/hooks.json`. It keeps `settings.json`, `own-hooks.json` and the project's own rules.
 4. Run `git diff`. If the project had changed one of our files, show the user what was replaced.
 5. If `package.json` or `pyproject.toml` lists the tools, compare their versions with `templates/versions.json` in this skill. Show the user the differences, and update and install only after a yes.
-6. If the project is on GitHub and has no `.github/workflows/pull-request.yml`, ask [the question about GitHub](checks.md#on-github). On a yes, run `add-checks.mjs` again with the same options and `--github`. It leaves the other files alone.
+6. If the project is on GitHub and has no `.github/workflows/pull-request.yml`, ask [the question about GitHub](checks.md#on-github). On a yes, run `add-checks.mjs` again with the same options and `--github`. Give `--tools` the list in `checks/settings.json`, or `none` if the list is empty. It keeps the project's own files, and writes our block in `AGENTS.md` again.
 7. A dashboard that is open still runs the old version: `node checks/dashboard.mjs --stop`. The next session starts the new one.
-8. Run `node checks/hooks/turn-on.mjs`, commit, and run `node checks/check.mjs`.
+8. If the script says that `gitleaks.toml` misses a block, show the block to the user and add it after a yes.
+9. If `docs/project.md` says that the user chose no git hooks, leave out `turn-on.mjs`, and delete the line about git hooks in `AGENTS.md` again if it came back.
+10. Run `node checks/hooks/turn-on.mjs`, commit, and run `node checks/check.mjs`.
 
 ## Remove
 

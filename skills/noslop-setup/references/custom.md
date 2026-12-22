@@ -15,6 +15,8 @@ Ask what should be stopped, show one example that is wrong and one that is right
 
 A rule is worth it when the same mistake has happened twice, or when the user asks for it (rule 5).
 
+Look at `tools` in `checks/settings.json` first. A rule for a tool that is not there never runs. If the project uses another lint tool, such as ESLint, write the rule there. For a rule in `checks/rules/`, `ast-grep` must be in the list. If it is not, ask the user, and add it as in [choices.md](choices.md#from-choices-to-the-command). That also adds our rules against comments, so delete `checks/rules/no-comments-*.yml` and correct `AGENTS.md` if the user does not want them. They stay away as long as all of them are gone.
+
 ## 2. Write it
 
 **A lint rule** is one file, such as `checks/rules/no-console.yml`:

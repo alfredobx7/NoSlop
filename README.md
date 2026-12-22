@@ -115,7 +115,11 @@ The skills tell an agent how to work. The checks make sure that it did. Set them
 /noslop-setup
 ```
 
-The skill reads the project, shows one list of what it wants to install and add, and starts after your yes. Your own files, lint rules and git hooks stay, but some files get extra lines, such as `package.json` and `AGENTS.md`. It never changes anything outside the project: if a file is a link to somewhere else, it stops and tells you.
+It is a guide, not a fixed package. In a new project it goes through the idea first, and then the development environment one area at a time: lint, formatting, types, tests, a rule against comments, leaked secrets, git hooks and checks on GitHub. It recommends a tool for each, and you choose that one, another one or none.
+
+In a project that already has code it first shows everything you have today and whether it works. Then it suggests only what is missing. If you use ESLint, you keep ESLint.
+
+Nothing is added before your yes to one list. Your own files, lint rules and git hooks stay, but some files get extra lines, such as `package.json` and `AGENTS.md`. It never changes anything outside the project: if a file is a link to somewhere else, it stops and tells you.
 
 Old lint and type errors stop nothing, but the build and all tests must pass. The rules are strict: new code comments (except `WHY:` with a reason and a link), timers and `useEffect` are stopped. Changed code needs a new or changed test, or a stated reason.
 
@@ -135,9 +139,9 @@ node checks/dashboard.mjs
 
 It runs only on your computer and uses no AI. The first project gets http://localhost:4747, and the next one 4748. Claude Code leaves it running until you turn off the computer. With only Codex, it closes with the last Codex session. Stop it with `node checks/dashboard.mjs --stop`. Everything is saved in `.checks/`, which git ignores.
 
-**What it needs:** [Node.js](https://nodejs.org) 22 or later, git, [pnpm](https://pnpm.io) and [gitleaks](https://github.com/gitleaks/gitleaks) 8.19 or later. Python projects also need Python and [uv](https://docs.astral.sh/uv/). Screenshots need Chrome or Edge. The skill lists what is missing and installs it after your yes. The [GitHub CLI](https://cli.github.com) is optional. Without it you get a link where the pull request is filled in.
+**What it needs:** [Node.js](https://nodejs.org) 22 or later, git, [pnpm](https://pnpm.io) and [gitleaks](https://github.com/gitleaks/gitleaks) 8.25 or later. Python projects also need Python and [uv](https://docs.astral.sh/uv/). Screenshots need Chrome or Edge. The skill lists what is missing and installs it after your yes. The [GitHub CLI](https://cli.github.com) is optional. Without it you get a link where the pull request is filled in.
 
-**Languages:** JavaScript, TypeScript, CSS and HTML with [Biome](https://biomejs.dev) and TypeScript, and Python with [Ruff](https://docs.astral.sh/ruff/) and [Pyright](https://microsoft.github.io/pyright/).
+**Languages and recommended tools:** JavaScript, TypeScript, CSS and HTML with [Biome](https://biomejs.dev) and TypeScript, and Python with [Ruff](https://docs.astral.sh/ruff/) and [Pyright](https://microsoft.github.io/pyright/).
 
 **What works where:**
 
