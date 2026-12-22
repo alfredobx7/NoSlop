@@ -17,6 +17,8 @@ Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-
 
 ### Changed
 
+- In a project that has code, `/noslop-setup` first shows everything the project already has and asks if the list is right. Only then does it show what is missing, why it would help and which tool would do it, and the user chooses. The guides now name every tool that comes along.
+- `add-checks.mjs --without <tool>` leaves out a tool that the user does not want. It stays left out when the script runs again.
 - The dashboard starts by itself with every new session in Claude Code and Codex, and opens in the browser. `/noslop-setup` always sets this up, and `update-checks.mjs` adds it to projects that already have the checks. Every project gets a port of its own, `node checks/dashboard.mjs --address` says where it is, and `--stop` stops it.
 
 ## 2.0.0 (2026-12-20)

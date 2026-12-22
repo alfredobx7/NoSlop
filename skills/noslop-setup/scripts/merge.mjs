@@ -3,7 +3,7 @@ const END = '<!-- noslop:end -->';
 const RULES = new RegExp(`${START}[\\s\\S]*?${END}\\n?`);
 const BYTE_ORDER_MARK = /^\uFEFF/;
 
-function parse(text, file) {
+export function parse(text, file) {
   let value;
   try {
     value = JSON.parse((text ?? '{}').replace(BYTE_ORDER_MARK, ''));

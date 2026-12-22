@@ -2,17 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
+import { partsOf, settingsInside } from './project-parts.mjs';
 
 const AGENT_FOLDERS = /^\.(claude|agents|cursor|grok|opencode)\//;
 const CODE = { 'JavaScript, CSS or HTML (web)': /\.([cm]?jsx?|css|html)$/, 'TypeScript (typescript)': /(?<!\.d)\.([cm]?ts|tsx)$/, 'Python (python)': /\.py$/ };
-const CONFIGS = {
-  'Linters and formatters': /(^|\/)(\.?eslint(rc)?[^/]*\.(js|mjs|cjs|json|ya?ml|ts)|\.eslintrc|\.prettierrc[^/]*|prettier\.config\.[^/]+|biome\.jsonc?|\.?ruff\.toml|\.flake8|\.pylintrc|mypy\.ini|\.pre-commit-config\.ya?ml|sgconfig\.yml|\.stylelintrc[^/]*|pyproject\.toml)$/,
-  'Lint rules of its own': /(^|\/)(lint|linting|eslint-rules|lint-rules)\/[^/]+\.(py|[cm]?[jt]s)$/,
-  'Types': /(^|\/)(tsconfig[^/]*\.json|pyrightconfig\.json)$/,
-  'Packages': /(^|\/)(package\.json|pnpm-lock\.yaml|package-lock\.json|yarn\.lock|bun\.lockb?|requirements[^/]*\.txt|uv\.lock|poetry\.lock)$/,
-  'Tests': /(^|\/)(test_[^/]+\.py|[^/]+_test\.py|[^/]+\.(test|spec)\.[cm]?[jt]sx?|test[^/]*\.[cm]?js)$/,
-  'Instructions for agents': /(^|\/)(AGENTS|CLAUDE|GEMINI)\.md$/,
-};
 const MOST_NAMES = 12;
 
 const { values } = parseArgs({ options: { project: { type: 'string', default: '.' } } });
@@ -48,10 +41,18 @@ function describeScripts(files) {
   });
 }
 
-function settingsInside(files) {
-  const path = join(project, 'pyproject.toml');
-  const tools = files.includes('pyproject.toml') ? [...new Set([...readFileSync(path, 'utf8').matchAll(/^\[tool\.([\w-]+)/gm)].map(([, name]) => name))] : [];
-  return tools.length > 0 ? [`Settings inside pyproject.toml: ${tools.join(', ')}`, ''] : [];
+const read = (file) => (existsSync(join(project, file)) ? readFileSync(join(project, file), 'utf8') : '');
+
+function describeParts(files) {
+  const parts = partsOf(files, read);
+  const has = parts.filter(({ found }) => found.length > 0).map(({ name, found }) => `  ${name}: ${show(found)}`);
+  const missing = parts.filter(({ found, isOnlyShownWhenFound }) => found.length === 0 && !isOnlyShownWhenFound).map(({ name, why, tool }) => `  ${name}: ${why}. ${tool.charAt(0).toUpperCase()}${tool.slice(1)}`);
+  return ['The project already has:', ...(has.length > 0 ? has : ['  nothing of what is checked here']), '', 'Missing:', ...(missing.length > 0 ? missing : ['  nothing'])];
+}
+
+function describeSettingsInside(files) {
+  const places = settingsInside(files, read).map(({ place }) => place);
+  return places.length > 0 ? [`Settings inside other files: ${places.join(', ')}`, ''] : [];
 }
 
 if (!git('rev-parse', '--show-toplevel')) {
@@ -64,9 +65,9 @@ if (!git('rev-parse', '--show-toplevel')) {
   console.log([
     `Branch ${git('branch', '--show-current') || '(none)'}, ${waiting} uncommitted files${waiting > 0 ? '. Ask the user to commit or save them first.' : ''}`,
     '', 'Code:', ...Object.entries(CODE).map(([name, pattern]) => `  ${name}: ${matching(pattern).length} files`),
-    '', ...Object.entries(CONFIGS).map(([name, pattern]) => `${name}: ${show(matching(pattern))}`),
     '', 'Git hooks:', ...describeHooks(),
     '', 'Commands in package.json:', ...(describeScripts(files).length > 0 ? describeScripts(files) : ['  none']),
-    '', ...settingsInside(files), `Packages installed: ${['node_modules', '.venv', 'venv'].filter((folder) => existsSync(join(project, folder))).join(', ') || 'no. Install them before the checks, or types give false errors.'}`,
+    '', ...describeSettingsInside(files), `Packages installed: ${['node_modules', '.venv', 'venv'].filter((folder) => existsSync(join(project, folder))).join(', ') || 'no. Install them before the checks, or types give false errors.'}`,
+    '', ...describeParts(files),
   ].join('\n'));
 }

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { parseArgs } from 'node:util';
 import { KINDS, MANAGERS, PROGRAMS } from './programs.mjs';
+import { TOOL_NAMES } from './project-files.mjs';
 
 const MOST_TIME = 20_000;
 
@@ -27,9 +28,9 @@ function installCommand({ name, ids }, managers) {
   return manager ? manager.install(ids[manager.name]) : `(no command found, look up how to install ${name} and show the user)`;
 }
 
-function report(kinds) {
+function report(kinds, without) {
   const managers = (MANAGERS[process.platform] ?? []).filter(({ name }) => versionOf(name, tmpdir()));
-  const needed = PROGRAMS.filter((program) => !program.for || kinds.includes(program.for)).map((program) => ({ ...program, ...look(program) }));
+  const needed = PROGRAMS.filter((program) => (!program.for || kinds.includes(program.for)) && !without.includes(program.name)).map((program) => ({ ...program, ...look(program) }));
   const missing = needed.filter(({ isFine }) => !isFine);
   const lines = needed.filter(({ isFine }) => isFine).map(({ name, version }) => `  ${name.padEnd(12)}${version}`);
   const toInstall = missing.map((program) => `  ${program.name.padEnd(12)}${program.version ? `${program.version} is too old. ` : ''}${program.why}${program.isOptional ? ' (optional)' : ''}\n${' '.repeat(14)}${installCommand(program, managers)}`);
@@ -39,14 +40,15 @@ function report(kinds) {
   };
 }
 
-const { values } = parseArgs({ options: { for: { type: 'string', default: 'web' } } });
+const { values } = parseArgs({ options: { for: { type: 'string', default: 'web' }, without: { type: 'string', multiple: true, default: [] } } });
 const kinds = values.for.split(',');
-const unknown = kinds.filter((kind) => !KINDS.includes(kind));
+const without = values.without.flatMap((names) => names.split(','));
+const unknown = [...kinds.filter((kind) => !KINDS.includes(kind)), ...without.filter((tool) => !TOOL_NAMES.includes(tool))];
 if (unknown.length > 0) {
-  console.error(`Unknown: ${unknown.join(', ')}. Choose from ${KINDS.join(', ')}.`);
+  console.error(`Unknown: ${unknown.join(', ')}. Choose from ${KINDS.join(', ')} for --for, and ${TOOL_NAMES.join(', ')} for --without.`);
   process.exitCode = 1;
 } else {
-  const { text, isReady } = report(kinds);
+  const { text, isReady } = report(kinds, without);
   console.log(text);
   process.exitCode = isReady ? 0 : 1;
 }

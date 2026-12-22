@@ -117,10 +117,68 @@ describe('reading the project', () => {
     const output = look();
     assert.match(output, /\.githooks: pre-push, but NOT turned on/);
     assert.match(output, /Lint rules of its own: lint\/own\.py/);
-    assert.match(output, /Linters and formatters: [^\n]*\.eslintrc\.json/);
+    assert.match(output, /Lint for JavaScript, CSS and HTML: [^\n]*\.eslintrc\.json/);
     project.git('config', 'core.hooksPath', '.githooks');
     assert.doesNotMatch(look(), /NOT turned on/);
     assert.equal(project.git('status', '--porcelain', '--ignored'), before);
+  });
+
+  test('says first what the project has, and then what is missing, why and which tool would fill it', () => {
+    const [has, missing] = look().split('Missing:');
+    assert.match(has, /The project already has:[\s\S]*Lint for JavaScript, CSS and HTML: biome\.json/);
+    assert.match(has, /Search for passwords and keys: gitleaks\.toml/);
+    assert.match(missing, /Formatter: [^\n]+\. NoSlop does not add one/);
+    assert.doesNotMatch(missing, /Search for passwords/);
+    project.git('rm', '-r', '--quiet', 'gitleaks.toml', 'biome.json', 'ruff.toml', 'checks');
+    project.commit('Bare', { '.prettierrc': '{}\n', '.eslintrc.json': '{}\n', 'main.py': 'A = 1\n', 'lint/own_rule.py': 'A = 1\n', '.github/workflows/test.yml': 'on: push\n' });
+    const [now, gaps] = look().split('Missing:');
+    assert.match(now, /Lint for JavaScript, CSS and HTML: \.eslintrc\.json/);
+    assert.match(now, /Formatter: \.prettierrc/);
+    assert.match(now, /Lint rules of its own: lint\/own_rule\.py/);
+    assert.match(now, /Automatic jobs[^\n]*: \.github\/workflows\/test\.yml/);
+    assert.match(gaps, /Search for passwords and keys: [^\n]+ gitleaks/);
+    assert.match(gaps, /Lint for Python: [^\n]+ Ruff/);
+    assert.match(now, /Tests: [^\n]+test/);
+    assert.match(gaps, /Lock file for packages: /);
+  });
+
+  test('does not call something missing that the project has no use for', () => {
+    assert.doesNotMatch(look(), /Python: |TypeScript: /);
+  });
+
+  test('finds tools that are set up inside other files or in a folder of their own', () => {
+    project.git('rm', '-r', '--quiet', 'biome.json', 'ruff.toml', 'pyrightconfig.json');
+    project.commit('Hidden', {
+      'web/package.json': '{ "eslintConfig": {}, "prettier": {} }\n',
+      'api/pyproject.toml': '[tool.pylint.main]\n[tool.mypy]\n[tool.black]\n',
+      'api/main.py': 'A = 1\n',
+      'web/__tests__/a.js': 'export {};\n',
+      '.gitlab-ci.yml': 'test: {}\n',
+      '.pre-commit-config.yaml': 'repos: []\n',
+      'Pipfile.lock': '{}\n',
+    });
+    const [has, missing] = look().split('Missing:');
+    for (const found of [/CSS and HTML: web\/package\.json \(eslintConfig\)/, /Lint for Python: api\/pyproject\.toml \(pylint\)/, /Type check for Python: api\/pyproject\.toml \(mypy\)/, /Formatter: (?=[^\n]*prettier)[^\n]*black/, /Tests: [^\n]*__tests__\/a\.js/, /Automatic jobs[^\n]*\.gitlab-ci\.yml/, /Tools that run git hooks: \.pre-commit-config\.yaml/, /Lock file for packages: Pipfile\.lock/]) {
+      assert.match(has, found);
+    }
+    assert.doesNotMatch(missing, /Lint for|Type check|Formatter|Lock file/);
+  });
+
+  test('finds tests by the names and folders that people use', () => {
+    project.git('rm', '-r', '--quiet', 'test');
+    project.commit('Tests', { 'test.js': 'export {};\n', 'test-add.mjs': 'export {};\n', 'tests/unit/adds.py': 'A = 1\n' });
+    assert.match(look(), / {2}Tests: test-add\.mjs, test\.js, tests\/unit\/adds\.py/);
+  });
+
+  test('is not fooled by names that only look right, or by a job that never checks a pull request', () => {
+    project.git('rm', '-r', '--quiet', 'biome.json', 'src');
+    project.commit('Look-alikes', { 'src/testimonials.js': 'export {};\n', 'eslint-notes.md': 'x\n', '.github/workflows/deploy.yml': 'on: push\n' });
+    const [has, missing] = look().split('Missing:');
+    assert.doesNotMatch(has, /testimonials|eslint-notes/);
+    assert.match(has, /Automatic jobs[^\n]*deploy\.yml/);
+    assert.match(missing, /Checks of every pull request on GitHub: /);
+    project.commit('Real', { '.github/workflows/test.yml': 'on: pull_request\n' });
+    assert.match(look().split('Missing:')[0], /Checks of every pull request on GitHub: \.github\/workflows\/test\.yml/);
   });
 
   test('the list shows what would happen and writes nothing', () => {

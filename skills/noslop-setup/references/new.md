@@ -15,7 +15,7 @@ Understand the idea before anything else. Never propose a tech stack until the u
 3. Restate the idea in a few plain sentences and ask whether it is right. If it is not, ask more questions and restate it again. After two corrections, list what is still unclear and ask whether to continue with the idea as it stands.
 4. Only then, if the user has not already named a tech stack, ask whether they have one in mind. If not, propose one, and tie each choice to something the user said (for example "Electron, because it must run offline on Windows"). Wait for a yes.
 
-Then show one setup plan and wait for a yes: the list of programs from `check-computer.mjs`, the packages, where the project lives (only on this computer or on GitHub), whether GitHub should check every pull request ([what it does](checks.md#on-github)), and whether changes that can be seen need screenshots.
+Then show one setup plan and wait for a yes. Name every tool that comes with the checks and say in a few plain words what it does, from the table in [What comes along](checks.md#what-comes-along). The plan also has: the list of programs from `check-computer.mjs`, the packages, where the project lives (only on this computer or on GitHub), whether GitHub should check every pull request ([what it does](checks.md#on-github)), and whether changes that can be seen need screenshots.
 
 Write the confirmed idea, the answers, the tech stack, the operating system and the plan to `docs/project.md`. Every later step reads from it.
 
@@ -41,7 +41,7 @@ Write the confirmed idea, the answers, the tech stack, the operating system and 
 ## 4. Tests and checks
 
 1. Install the test runner and add one passing test, so the checks have something real to run.
-2. Follow [checks.md](checks.md).
+2. Follow [checks.md](checks.md). It adds the lint, the type check, the stop for comments and the search for secrets that the user said yes to in the plan.
 
 ## 5. Sandbox
 

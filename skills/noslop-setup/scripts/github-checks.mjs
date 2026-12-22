@@ -1,4 +1,5 @@
 const PLACE = /^( *)INSTALL_COMMANDS$/m;
+const GITLEAKS_STEP = /^ {6}- name: Install gitleaks\r?\n(?: {8}.*\r?\n)+/m;
 const NODE_INSTALLS = [
   ['package-lock.json', ['npm ci']],
   ['yarn.lock', ['corepack enable', 'yarn install --immutable']],
@@ -23,4 +24,4 @@ function installCommands(has, hasPrivateTools) {
   ])];
 }
 
-export const githubChecks = (template, has, hasPrivateTools) => template.replace(PLACE, (_, indent) => installCommands(has, hasPrivateTools).map((command) => indent + command).join('\n'));
+export const githubChecks = (template, has, hasPrivateTools, tools) => (tools.includes('gitleaks') ? template : template.replace(GITLEAKS_STEP, '')).replace(PLACE, (_, indent) => installCommands(has, hasPrivateTools).map((command) => indent + command).join('\n'));

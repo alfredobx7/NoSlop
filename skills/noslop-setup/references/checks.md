@@ -2,6 +2,21 @@
 
 The checks run lint, types, secrets, the build and the tests. A push needs a green result for that exact commit.
 
+## What comes along
+
+| Tool | What it does | When |
+|---|---|---|
+| Biome | Lint for JavaScript, CSS and HTML | `web`, `typescript` |
+| TypeScript | Type check | `typescript` |
+| Ruff | Lint for Python | `python` |
+| Pyright | Type check for Python | `python` |
+| ast-grep | Stops comments in code, except `WHY:` with a reason and a link | Always |
+| gitleaks | Stops passwords and keys | Always |
+| The project's own tests | Run before every push | Always |
+| The project's own build | Runs before every push | When there is one, with `--build` |
+
+With them come the git hooks, the dashboard, and the hook that starts it. Prettier and other formatters are not included. A formatter that the project already has stays.
+
 ## Add them
 
 1. Add the files, with the project's own commands:
@@ -19,6 +34,7 @@ The checks run lint, types, secrets, the build and the tests. A push needs a gre
    - It never changes a file that has other content. It lists those files, so show them to the user.
    - It never writes through a link that leads out of the project, such as a `.gitignore` that several projects share. It then stops and changes nothing. Show the user the links, and never change what they point to.
    - Add `--github` when the user says yes to checks on GitHub. See [On GitHub](#on-github).
+   - Add `--without <tool>` for a tool that the user said no to.
    - Add `--own-check "<name>=<command>"` for a lint command that the project already has.
    - Add `--own-hooks <folder>` when the project keeps git hooks in a folder.
    - Add `--list` to see what would happen without writing anything.
@@ -49,7 +65,7 @@ On a yes, add `--github`. It writes `.github/workflows/pull-request.yml`. Withou
 
 Do this where the user can see it, and undo every error afterwards:
 
-1. Write a comment in a code file and run `node checks/check.mjs --fast`. It must stop, with the file and the line.
+1. Write a comment in a code file and run `node checks/check.mjs --fast`. It must stop, with the file and the line. Without ast-grep, use a mistake that another of the chosen tools finds.
 2. Try to commit on `main`, with the hook itself, so no commit is made: `git switch main`, then `sh "$(git rev-parse --git-common-dir)/hooks/pre-commit"`. It must stop. Go back to the branch.
 3. Run `node checks/hooks/start-dashboard.mjs`, as the agent does at every new session. It must print an address.
 4. Commit the setup and run `node checks/check.mjs`. It must be green. Show the user the dashboard.
@@ -60,8 +76,8 @@ If an error is not stopped, the setup is not done. Find out why.
 
 - The dashboard: it starts with every new session in Claude Code and Codex, and opens in the browser unless it is already running. `"openLog": false` in `checks/settings.json` turns the opening off. It shows every branch, what was checked, the files and the tests. `node checks/dashboard.mjs --address` says where it is, and `--stop` stops it. When Claude Code started it, it runs until the computer is turned off. With only Codex, it runs as long as a Codex session is open. With another agent, start it with `node checks/dashboard.mjs`.
 - In Codex, the user approves the hook once. Tell them how: open a terminal in the project, run `codex`, say yes if it asks to trust the folder, type `/hooks`, choose the hook that starts the dashboard, and trust it. Then start a new session. A hook that changes in an update needs a new yes. The agent may need a yes to run the commands in `checks/` outside the Codex sandbox, because the sandbox can stop them from starting git.
-- What is stopped: commits and pushes to `main`, new errors, secrets, AI tools named as author, and pushes without a green check.
-- No comments in code, except `WHY:` with a reason and a link, a shebang line and license text.
+- What is stopped: commits and pushes to `main`, new errors, secrets (with gitleaks), AI tools named as author, and pushes without a green check.
+- With ast-grep: no comments in code, except `WHY:` with a reason and a link, a shebang line and license text.
 - Everyone who clones the project installs its packages and runs `node checks/hooks/turn-on.mjs` once. If `checks/tools.json` exists, they also run `node checks/install-tools.mjs`. Write that in the README.
 - Hooks only protect this computer. On GitHub, the user turns on branch protection: **Settings**, **Rules**, **Rulesets**, **New branch ruleset**, set it to **Active**, choose the default branch, and turn on **Require a pull request before merging** and **Block force pushes**. Private repositories may need a paid plan.
 - If the project is on GitHub, offer Dependabot alerts. The user turns them on under **Settings**, **Advanced Security**.

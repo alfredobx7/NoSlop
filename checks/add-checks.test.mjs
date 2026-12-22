@@ -221,6 +221,80 @@ describe('settings that the project already has in another form', () => {
   });
 });
 
+describe('a tool that the user says no to', () => {
+  test('is left out everywhere, and the rest works', () => {
+    const { status, output } = add('--for', 'web,python', '--tests', 'x', '--test-file', 'x', '--without', 'biome,ruff', '--without', 'ast-grep');
+    assert.equal(status, 0, output);
+    assert.deepEqual(JSON.parse(read('checks/settings.json')).tools, ['pyright', 'gitleaks']);
+    assert.deepEqual(JSON.parse(read('checks/settings.json')).leftOut, ['biome', 'ruff', 'ast-grep']);
+    assert.ok(!has('biome.json') && !has('checks/biome') && !has('ruff.toml') && !has('sgconfig.yml') && has('pyrightconfig.json'));
+    assert.doesNotMatch(read('package.json'), /biome|ast-grep\/cli": "/);
+    assert.ok(!has('checks/tools.json'));
+    assert.doesNotMatch(output, /ruff/);
+    assert.doesNotMatch(read('AGENTS.md'), /No comments in code/);
+    assert.match(read('AGENTS.md'), /Write the test first/);
+  });
+
+  test('stays left out when the script runs again without the option', () => {
+    add(...WEB, '--without', 'biome,ast-grep');
+    const { status, output } = add(...WEB, '--github');
+    assert.equal(status, 0, output);
+    assert.match(output, /Left out, because checks\/settings\.json says so: biome, ast-grep/);
+    assert.ok(!has('biome.json') && !has('sgconfig.yml') && has('.github/workflows/pull-request.yml'));
+    assert.doesNotMatch(read('package.json'), /biome|ast-grep\/cli": "/);
+    assert.doesNotMatch(read('AGENTS.md'), /No comments in code/);
+  });
+
+  test('is remembered when the user says no in a later run, and the rest of the settings stay', () => {
+    const python = ['--for', 'web,python', '--tests', 'x', '--test-file', 'x'];
+    add(...WEB);
+    write('checks/settings.json', JSON.stringify({ ...JSON.parse(read('checks/settings.json')), mostMinutes: 7 }));
+    const second = add(...python, '--without', 'ruff,biome');
+    assert.equal(second.status, 0, second.output);
+    const { leftOut, tools, mostMinutes } = JSON.parse(read('checks/settings.json'));
+    assert.deepEqual({ leftOut, tools, mostMinutes }, { leftOut: ['biome', 'ruff'], tools: ['ast-grep', 'gitleaks'], mostMinutes: 7 });
+    assert.match(second.output, /does not list pyright in "tools"/);
+    const third = add(...python);
+    assert.ok(!has('ruff.toml') && has('pyrightconfig.json'));
+    assert.match(third.output, /Left out, because checks\/settings\.json says so: biome, ruff/);
+    write('checks/settings.json', '{ broken');
+    assert.match(add(...WEB).output, /checks\/settings\.json/);
+    assert.equal(read('checks/settings.json'), '{ broken');
+  });
+
+  test('can be added later in a project without package.json, and versions that are there stay', () => {
+    rmSync(join(project, 'package.json'));
+    add(...WEB, '--without', 'biome');
+    const [astGrep] = Object.keys(JSON.parse(read('checks/tools.json')).npm);
+    write('checks/tools.json', JSON.stringify({ npm: { [astGrep]: '0.0.1' } }));
+    write('checks/settings.json', JSON.stringify({ ...JSON.parse(read('checks/settings.json')), leftOut: [], tools: ['biome', 'ast-grep', 'gitleaks'] }));
+    const { status, output } = add(...WEB);
+    assert.equal(status, 0, output);
+    const { npm } = JSON.parse(read('checks/tools.json'));
+    assert.ok(npm['@biomejs/biome'], output);
+    assert.equal(npm[astGrep], '0.0.1');
+    assert.ok(has('biome.json'));
+    write('checks/tools.json', '{ broken');
+    assert.match(add(...WEB).output, /checks\/tools\.json/);
+    assert.equal(read('checks/tools.json'), '{ broken');
+  });
+
+  test('is not asked for on the computer or installed on GitHub', () => {
+    add(...WEB, '--github', '--without', 'gitleaks');
+    assert.doesNotMatch(read('.github/workflows/pull-request.yml'), /gitleaks/);
+    assert.match(read('.github/workflows/pull-request.yml'), /run: node checks\/check\.mjs/);
+    const computer = (...options) => start(process.execPath, join(dirname(SCRIPT), 'check-computer.mjs'), ...options).output;
+    assert.doesNotMatch(computer('--without', 'gitleaks'), /gitleaks/);
+    assert.match(computer('--without', 'prettier'), /Unknown: prettier/);
+  });
+
+  test('must be a tool that exists, and one must be left', () => {
+    assert.match(add(...WEB, '--without', 'prettier').output, /Unknown: prettier/);
+    assert.match(add(...WEB, '--without', 'biome,ast-grep,gitleaks').output, /At least one tool must be left/);
+    assert.ok(!has('checks'));
+  });
+});
+
 describe('the hook that starts the dashboard', () => {
   const claudeHooks = () => JSON.parse(read('.claude/settings.json')).hooks.SessionStart.flatMap(({ hooks }) => hooks.map(({ command }) => command)).filter((command) => command.includes('start-dashboard.mjs'));
   const codexHooks = () => JSON.parse(read('.codex/hooks.json')).hooks.SessionStart.flatMap(({ hooks }) => hooks.map(({ command }) => command));
