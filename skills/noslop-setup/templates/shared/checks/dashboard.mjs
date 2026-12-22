@@ -1,50 +1,54 @@
-import { createServer } from 'node:http';
 import { parseArgs } from 'node:util';
-import { Repository } from './git.mjs';
-import { localBranches } from './log-page/branch-list.mjs';
-import { renderPage } from './log-page/page.mjs';
-import { Log } from './log.mjs';
-import { settingsFor } from './settings-for.mjs';
+import { portsFor } from './dashboard-ports.mjs';
+import { addressOf, Dashboard } from './dashboard-server.mjs';
 
-const ONLY_THIS_COMPUTER = '127.0.0.1';
-const NOTHING = 'There is no such check. Run node checks/check.mjs first.';
+const HELP = `Usage: node checks/dashboard.mjs [options]
 
-const { values } = parseArgs({ options: { port: { type: 'string', default: '4747' } } });
-const port = Number(values.port);
-const repository = new Repository(process.cwd());
-const log = new Log(repository.mainFolder);
+Shows every check of this project in the browser.
 
-function findBase() {
-  try {
-    return repository.findBase(settingsFor(repository, 'fast').base, 'HEAD', { includeUncommitted: true }).base;
-  } catch {
-    return null;
+  --port <number>     Use this port. The default is the first free one from 4747.
+  --address           Only say where the dashboard of this project is.
+  --stop              Stop the dashboard of this project.
+  --project <folder>  The default is the current folder.
+  --background        Used by the hook that starts the dashboard with every session.
+  --help              Show this help.`;
+
+const NOT_RUNNING = 'No dashboard is running for this project.';
+
+function tellTheHook(message) {
+  if (process.connected) {
+    process.send(message);
+    process.disconnect();
   }
 }
 
-function pageFor(path) {
-  const runs = log.readRuns().reverse();
-  const id = /^\/runs\/([\w-]+)\.html$/.exec(path)?.[1];
-  const run = id ? runs.find((candidate) => candidate.id === id) : ['/', '/latest.html'].includes(path) && runs[0];
-  return run ? renderPage(run, { runs, local: log.tryTo(() => localBranches(repository, findBase()), null), isLatest: !id }) : null;
+async function main({ port, project, background, stop, address: wantsAddress }) {
+  const ports = portsFor(port);
+  const dashboard = new Dashboard(project, { isPermanent: background });
+  if (stop) {
+    return (await dashboard.stop(ports)) ? 'The dashboard is stopped.' : NOT_RUNNING;
+  }
+  if (wantsAddress) {
+    const [found] = await dashboard.find(ports);
+    return found ? `The dashboard is on ${addressOf(found)}.` : NOT_RUNNING;
+  }
+  if (background) {
+    await dashboard.stay(ports, tellTheHook);
+    return '';
+  }
+  const { isStarted, address } = await dashboard.start(ports);
+  return isStarted ? `The dashboard is on ${address}. Stop it with Ctrl+C.` : `The dashboard is already on ${address}. Stop it with node checks/dashboard.mjs --stop.`;
 }
 
-function answer(request, response) {
-  const isFromHere = [`localhost:${port}`, `${ONLY_THIS_COMPUTER}:${port}`].includes(request.headers.host);
-  const page = isFromHere ? log.tryTo(() => pageFor(new URL(request.url, 'http://localhost').pathname)) : null;
-  response.writeHead(page ? 200 : 404, { 'content-type': `text/${page ? 'html' : 'plain'}; charset=utf-8`, 'cache-control': 'no-store' });
-  response.end(page ?? NOTHING);
-}
+const { values } = parseArgs({ options: { port: { type: 'string' }, project: { type: 'string', default: process.cwd() }, background: { type: 'boolean' }, address: { type: 'boolean' }, stop: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
 
-const isPort = /^\d+$/.test(values.port) && port > 0 && port < 65536;
-const server = createServer(answer);
-server.on('error', ({ code, message }) => {
-  console.error(code === 'EADDRINUSE' ? `Port ${port} is already used, maybe by a dashboard that is open. Choose another: node checks/dashboard.mjs --port 4748` : message);
+try {
+  console.log(values.help ? HELP : await main(values));
+} catch (error) {
   process.exitCode = 1;
-});
-if (isPort) {
-  server.listen(port, ONLY_THIS_COMPUTER, () => console.log(`The dashboard is on http://localhost:${port}. Stop it with Ctrl+C.`));
-} else {
-  console.error('--port is a number from 1 to 65535.');
-  process.exitCode = 1;
+  if (values.background) {
+    tellTheHook({ problem: error.message });
+  } else {
+    console.error(error.message);
+  }
 }

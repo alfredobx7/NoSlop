@@ -55,13 +55,24 @@ export function addRules(text, rules) {
   return RULES.test(text) ? text.replace(RULES, () => rules) : `${text.trimEnd()}\n\n${rules}`;
 }
 
+const OUR_HOOK = /checks\W+hooks\W+(claude-hook|start-dashboard|run-dashboard)\.mjs/;
+
+function mergeHooks(old, ours) {
+  const hooks = { ...old };
+  for (const [event, entries] of Object.entries(ours)) {
+    const others = (hooks[event] ?? []).map((entry) => ({ ...entry, hooks: (entry.hooks ?? []).filter(({ command }) => !OUR_HOOK.test(command ?? '')) })).filter((entry) => entry.hooks.length > 0);
+    hooks[event] = [...others, ...entries];
+  }
+  return hooks;
+}
+
 export function addClaudeSettings(text, template) {
   const old = parse(text, '.claude/settings.json');
   const ours = JSON.parse(template);
-  const hooks = { ...old.hooks };
-  for (const [event, entries] of Object.entries(ours.hooks)) {
-    const others = (hooks[event] ?? []).map((entry) => ({ ...entry, hooks: (entry.hooks ?? []).filter(({ command }) => !command?.includes('checks/hooks/claude-hook.mjs')) })).filter((entry) => entry.hooks.length > 0);
-    hooks[event] = [...others, ...entries];
-  }
-  return write({ ...old, attribution: { ...ours.attribution, ...old.attribution }, hooks }, text);
+  return write({ ...old, attribution: { ...ours.attribution, ...old.attribution }, hooks: mergeHooks(old.hooks, ours.hooks) }, text);
+}
+
+export function addCodexHooks(text, template) {
+  const old = parse(text, '.codex/hooks.json');
+  return write({ ...old, hooks: mergeHooks(old.hooks, JSON.parse(template).hooks) }, text);
 }

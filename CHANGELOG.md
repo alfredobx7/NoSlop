@@ -9,6 +9,10 @@ Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-
 - The pstack gate for Codex. Installing NoSlop for Codex adds hooks that stop code edits until pstack has been read in the session. Leave them out with `--without-hooks`.
 - Checks on GitHub for every pull request: at most 400 lines of code, lint and tests. Tests, documentation, lint and lock files do not count as code. `/noslop-setup` asks if a project wants them too.
 
+### Changed
+
+- The dashboard starts by itself with every new session in Claude Code and Codex. `/noslop-setup` always sets this up, and `update-checks.mjs` adds it to projects that already have the checks. Every project gets a port of its own, `node checks/dashboard.mjs --address` says where it is, and `--stop` stops it.
+
 ## 2.0.0 (2026-12-20)
 
 **Read this before you update:** the optional personal instructions have changed. Agents now ask everything while planning and then work without interrupting, and they may push a branch themselves when the git hooks and checks are in place. Only you merge.

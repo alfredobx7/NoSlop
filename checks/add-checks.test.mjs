@@ -221,6 +221,57 @@ describe('settings that the project already has in another form', () => {
   });
 });
 
+describe('the hook that starts the dashboard', () => {
+  const claudeHooks = () => JSON.parse(read('.claude/settings.json')).hooks.SessionStart.flatMap(({ hooks }) => hooks.map(({ command }) => command)).filter((command) => command.includes('start-dashboard.mjs'));
+  const codexHooks = () => JSON.parse(read('.codex/hooks.json')).hooks.SessionStart.flatMap(({ hooks }) => hooks.map(({ command }) => command));
+
+  test('is added for every agent the project has, without being asked for, and only once', () => {
+    mkdirSync(join(project, '.claude'));
+    mkdirSync(join(project, '.agents'));
+    assert.match(add(...WEB).output, /starts with every session in Claude Code and Codex/);
+    add(...WEB);
+    assert.equal(claudeHooks().length, 1);
+    assert.equal(codexHooks().length, 1);
+  });
+
+  test('says what to do when no agent is found', () => {
+    assert.match(add(...WEB).output, /The dashboard does not start by itself[\s\S]*--claude[\s\S]*--codex/);
+    assert.ok(!has('.codex') && !has('.claude'));
+    add(...WEB, '--codex');
+    assert.equal(codexHooks().length, 1);
+  });
+
+  test('is put next to the hooks that Codex already has', () => {
+    write('.codex/hooks.json', JSON.stringify({ description: 'mine', hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'node .agents/hooks/codex.mjs' }] }], Stop: [] } }));
+    add(...WEB);
+    assert.equal(codexHooks()[0], 'node .agents/hooks/codex.mjs');
+    assert.equal(codexHooks().length, 2);
+    assert.equal(JSON.parse(read('.codex/hooks.json')).description, 'mine');
+  });
+
+  test('is found by Codex from a folder in the project, and is silent on a branch without the checks', () => {
+    add(...WEB, '--codex');
+    write('checks/hooks/run-dashboard.mjs', 'console.log("found");\n');
+    mkdirSync(join(project, 'src'));
+    const inFolder = () => spawnSync(codexHooks()[0], { cwd: join(project, 'src'), shell: true, encoding: 'utf8', input: '{}' });
+    assert.equal(inFolder().stdout.trim(), 'found');
+    rmSync(join(project, 'checks'), { recursive: true });
+    assert.deepEqual([inFolder().status, inFolder().stdout, inFolder().stderr], [0, '', '']);
+  });
+
+  test('is added when the checks are updated', () => {
+    add(...WEB, '--claude', '--codex');
+    const settings = JSON.parse(read('.claude/settings.json'));
+    settings.hooks.SessionStart = settings.hooks.SessionStart.filter(({ hooks }) => !hooks[0].command.includes('start-dashboard'));
+    write('.claude/settings.json', JSON.stringify(settings));
+    rmSync(join(project, '.codex'), { recursive: true });
+    mkdirSync(join(project, '.agents'));
+    const { output } = start(process.execPath, join(dirname(SCRIPT), 'update-checks.mjs'));
+    assert.match(output, /starts with every session/);
+    assert.deepEqual([claudeHooks().length, codexHooks().length], [1, 1]);
+  });
+});
+
 test('the package manager that the project uses is kept', () => {
   write('package-lock.json', '{}');
   write('poetry.lock', '');

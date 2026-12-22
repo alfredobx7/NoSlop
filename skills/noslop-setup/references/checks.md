@@ -13,7 +13,8 @@ The checks run lint, types, secrets, the build and the tests. A push needs a gre
    - `--for` is `web` (JavaScript, CSS, HTML), `typescript`, `python`, or several with commas.
    - `--test-file` must start without a shell. For Vitest: `"node node_modules/vitest/vitest.mjs run"`.
    - `--tests` can be any command, such as `"pnpm vitest run"`.
-   - Add `--claude` when the project is used with Claude Code, `--build "<command>"` when there is a build, and `--base main` when there is no GitHub repository.
+   - Add `--claude` when the project is used with Claude Code and `--codex` when it is used with Codex. They add the hook that starts the dashboard with every session, so never leave them out. Folders such as `.claude/` and `.agents/` in the project are found without the options.
+   - Add `--build "<command>"` when there is a build, and `--base main` when there is no GitHub repository.
    - A project without `package.json` does not get one. The tools are then installed inside `.git`, so the project's own tools never see them.
    - It never changes a file that has other content. It lists those files, so show them to the user.
    - Add `--github` when the user says yes to checks on GitHub. See [On GitHub](#on-github).
@@ -49,13 +50,15 @@ Do this where the user can see it, and undo every error afterwards:
 
 1. Write a comment in a code file and run `node checks/check.mjs --fast`. It must stop, with the file and the line.
 2. Try to commit on `main`, with the hook itself, so no commit is made: `git switch main`, then `sh "$(git rev-parse --git-common-dir)/hooks/pre-commit"`. It must stop. Go back to the branch.
-3. Commit the setup and run `node checks/check.mjs`. It must be green. Show the user the log page.
+3. Run `node checks/hooks/start-dashboard.mjs`, as the agent does at every new session. It must print an address.
+4. Commit the setup and run `node checks/check.mjs`. It must be green. Show the user the dashboard.
 
 If an error is not stopped, the setup is not done. Find out why.
 
 ## Tell the user
 
-- The dashboard: `node checks/dashboard.mjs`. It shows every branch, what was checked, the files and the tests.
+- The dashboard: it starts with every new session in Claude Code and Codex. It shows every branch, what was checked, the files and the tests. `node checks/dashboard.mjs --address` says where it is, and `--stop` stops it. When Claude Code started it, it runs until the computer is turned off. With only Codex, it runs as long as a Codex session is open. With another agent, start it with `node checks/dashboard.mjs`.
+- In Codex, the user approves the hook once: type `/hooks` and trust it. The agent may need a yes to run the commands in `checks/` outside the Codex sandbox, because the sandbox can stop them from starting git.
 - What is stopped: commits and pushes to `main`, new errors, secrets, AI tools named as author, and pushes without a green check.
 - No comments in code, except `WHY:` with a reason and a link, a shebang line and license text.
 - Everyone who clones the project installs its packages and runs `node checks/hooks/turn-on.mjs` once. If `checks/tools.json` exists, they also run `node checks/install-tools.mjs`. Write that in the README.

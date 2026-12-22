@@ -99,11 +99,17 @@ describe('the dashboard', () => {
     }
   });
 
-  test('says so when the port is used', async () => {
-    const other = open();
+  test('says so when it is already open, or when another program has the port', async () => {
+    const again = open();
+    const [answer] = await Promise.race([once(again.stdout, 'data'), once(again, 'exit')]);
+    assert.match(String(answer), new RegExp(`already on http://localhost:${port}`));
+    const program = createServer((socket) => socket.end()).listen(0, '127.0.0.1');
+    await once(program, 'listening');
+    const other = spawn(process.execPath, [join('checks', 'dashboard.mjs'), '--port', String(program.address().port)], { cwd: project.folder, stdio: ['ignore', 'ignore', 'pipe'] });
     const [message] = await once(other.stderr, 'data');
     assert.match(String(message), /already used[\s\S]*--port/);
     await once(other, 'exit');
     assert.equal(other.exitCode, 1);
+    program.close();
   });
 });
