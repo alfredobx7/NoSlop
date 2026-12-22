@@ -39,12 +39,14 @@ function planAgent({ repositoryRoot, projectRoot, agentName, withInstructions, w
 }
 
 function installAgent({ target, withGate, gateProblem, agentFiles }, { repositoryRoot, projectRoot, withInstructions, replace }) {
-  const kept = agentFiles.write(replace);
+  const { kept, merged } = agentFiles.write(replace);
+  const inAgentFolder = (names) => names.map((name) => `${target.folder}/${name}`).join(', ');
   const notes = [
     ...(withInstructions && !kept.includes(target.instructionsPath) ? registerInstructions(target, projectRoot) : []),
     ...(withGate && !kept.includes(GATE) ? [addHooks({ repositoryRoot, target, projectRoot })] : []),
     ...(gateProblem ? [`could not use ${target.hooks.config} (unreadable, or not a plain file in the project), so the pstack gate was not added`] : []),
-    ...(kept.length > 0 ? [`kept yours: ${kept.map((unit) => `${target.folder}/${unit}`).join(', ')}`] : []),
+    ...(merged.length > 0 ? [`merged with your changes: ${inAgentFolder(merged)}`] : []),
+    ...(kept.length > 0 ? [`kept yours: ${inAgentFolder(kept)}`] : []),
   ];
   return [`${target.displayName.padEnd(12)} -> ${join(projectRoot, target.folder)}`, ...notes].join(', ');
 }

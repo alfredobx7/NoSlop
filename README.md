@@ -78,7 +78,7 @@ Open a terminal in your project folder and run the line for your agent. It needs
 | OpenCode | `npx github:alfredobx7/NoSlop opencode` |
 | All five | `npx github:alfredobx7/NoSlop all` |
 
-**Your own files are safe.** Before anything is written, the installer compares every file with what is already in the project. If you have your own skill, subagent, document or hook with the same name, it stops, changes nothing and lists them. You then choose: `--keep-mine` keeps yours and installs the rest, and `--replace` replaces them after copying the originals to `.noslop-backup/`.
+**Your own files are safe.** Before anything is written, the installer compares every file with what is already in the project. If you have your own skill, subagent, document or hook with the same name, it stops, changes nothing and lists them. You then choose: `--keep-mine` keeps yours and installs the rest, and `--replace` replaces the ones that cannot be merged, after copying the originals to `.noslop-backup/`.
 
 Name several agents with spaces or commas, for example `npx github:alfredobx7/NoSlop claude cursor`.
 
@@ -89,7 +89,7 @@ Options:
 | `--project <folder>` | Installs into that folder instead of the one the terminal is in. |
 | `--with-instructions` | Also installs the [personal instructions](#personal-instructions-optional), which the agent then loads every session. |
 | `--keep-mine` | Keeps the files that you already have under the same name, and installs everything else. The choice is remembered for the next update. |
-| `--replace` | Replaces them, after copying your originals to `.noslop-backup/`. |
+| `--replace` | Replaces the ones that cannot be merged with the update, after copying your originals to `.noslop-backup/`. |
 | `--without-hooks` | Leaves out the hooks that stop code edits until pstack has been read. Only Codex gets them from the installer so far. |
 | `--help` | Shows all options. |
 
@@ -175,7 +175,7 @@ The skills, subagents and docs must stay together, because the pstack skills lin
 
 ## Updating and removing
 
-**Update:** run the same install command again. `github:alfredobx7/NoSlop` always means the newest version on `main`. To install a fixed version instead, add a tag, for example `npx github:alfredobx7/NoSlop#v2.0.0 claude`. The installer remembers what it installed in `noslop-files.json` in the agent folder, so it updates its own files without a question and stops at the ones that you have changed. If you installed NoSlop before this list existed, it asks once: choose `--replace` if you never changed the files. It never deletes anything, so a skill that was removed from NoSlop stays in your project until you delete it.
+**Update:** run the same install command again. `github:alfredobx7/NoSlop` always means the newest version on `main`. To install a fixed version instead, add a tag, for example `npx github:alfredobx7/NoSlop#v2.0.0 claude`. The installer remembers what it installed in `noslop-files.json` in the agent folder, so it updates its own files without a question. **You can change the skills and still get updates:** when you have changed a text file, such as a `SKILL.md`, the update is merged with your changes, as git does. It only stops when you and NoSlop have changed the same lines, or when you have changed a program that NoSlop updates. Look at `git diff` after an update. To drop your changes and get NoSlop's own version of a file back, delete it and install again. If you installed NoSlop before this list existed, it asks once: choose `--replace` if you never changed the files. It never deletes anything, so a skill that was removed from NoSlop stays in your project until you delete it.
 
 See what has changed in the [changelog](CHANGELOG.md). If you installed the personal instructions, add `--with-instructions` again, or you keep the old ones.
 

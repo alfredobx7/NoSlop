@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-
 
 ### Fixed
 
+- An update no longer makes you choose between your own changes in a skill and the new version. Changes in text files are merged. The installer asks only when both have changed the same lines. This works from the second update on, because the originals have to be saved first.
 - `/noslop-setup` no longer changes files outside the project. If a file or folder, such as `.gitignore` or `.claude`, is a link that leads out of it, adding or updating the checks stops before anything is written. Turning on the git hooks does the same when git's hooks folder is shared.
 - The installer no longer overwrites your own skills, subagents, documents, hooks or instructions with the same name. It checks everything first, changes nothing when there is a conflict, and lets you choose `--keep-mine` or `--replace`. **If you installed NoSlop before, the next update asks once.**
 

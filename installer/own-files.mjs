@@ -2,9 +2,13 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { writeTextFile } from './files.mjs';
+import { mergeChanges, packTexts, readTexts, readUtf8 } from './merge-changes.mjs';
 import { NOT_WRITABLE, whyNotWritable } from '../skills/noslop-setup/templates/shared/checks/places.mjs';
 
 const LIST = 'noslop-files.json';
+const ORIGINALS = 'noslop-originals.json.gz';
+const CAN_BE_MERGED = /\.mdc?$/;
+const LEFT_ALONE = ['same', 'yours'];
 const BACKUP = '.noslop-backup';
 const REASONS = { foreign: '', changed: ' (changed after NoSlop installed it)', ...NOT_WRITABLE };
 
@@ -26,7 +30,8 @@ export class AgentFiles {
     this.projectRoot = projectRoot;
     this.folder = folder;
     this.list = readList(this.pathOf(LIST));
-    this.files = planned.map((file) => ({ ...file, hash: hashOf(file.content), state: this.stateOf(file) }));
+    this.originals = readTexts(this.pathOf(ORIGINALS));
+    this.files = planned.map((file) => this.withMerge({ ...file, hash: hashOf(file.content), state: this.stateOf(file) }));
   }
 
   pathOf(file) {
@@ -44,7 +49,22 @@ export class AgentFiles {
       return problem ?? 'new';
     }
     const recorded = this.list.files[file];
+    if (recorded === hashOf(content)) {
+      return 'yours';
+    }
     return recorded === present ? 'ours' : recorded ? 'changed' : 'foreign';
+  }
+
+  withMerge(planned) {
+    const { file, unit, content, state } = planned;
+    if (state !== 'changed' || !CAN_BE_MERGED.test(file) || this.list.kept.includes(unit)) {
+      return planned;
+    }
+    const original = this.originals[file];
+    const mine = readUtf8(this.pathOf(file));
+    const isRightOriginal = original !== undefined && hashOf(Buffer.from(original)) === this.list.files[file];
+    const merged = isRightOriginal && mine !== null ? mergeChanges({ mine, original, newest: content.toString('utf8') }) : null;
+    return merged === null ? planned : { ...planned, state: 'merged', merged };
   }
 
   conflicts() {
@@ -65,12 +85,12 @@ export class AgentFiles {
   write(replace) {
     const kept = replace ? [] : this.conflicts().map(({ unit }) => unit);
     const chosen = this.files.filter(({ unit }) => !kept.includes(unit));
-    for (const { file, source, content } of chosen.filter(({ state }) => state !== 'same')) {
+    for (const { file, source, content, merged } of chosen.filter(({ state }) => !LEFT_ALONE.includes(state))) {
       mkdirSync(dirname(this.pathOf(file)), { recursive: true });
-      if (source) {
+      if (source && merged === undefined) {
         copyFileSync(source, this.pathOf(file));
       } else {
-        writeFileSync(this.pathOf(file), content);
+        writeFileSync(this.pathOf(file), merged ?? content);
       }
     }
     const files = { ...this.list.files, ...Object.fromEntries(chosen.map(({ file, hash }) => [file, hash])) };
@@ -79,7 +99,16 @@ export class AgentFiles {
     if (whyNotWritable(this.projectRoot, this.pathOf(LIST)) === null) {
       writeTextFile(this.pathOf(LIST), `${JSON.stringify({ about: 'What NoSlop installed here, so an update never overwrites your own files.', kept: remembered, files }, null, 2)}\n`);
     }
-    return kept;
+    this.saveOriginals(chosen);
+    return { kept, merged: chosen.filter(({ state }) => state === 'merged').map(({ file }) => file) };
+  }
+
+  saveOriginals(chosen) {
+    const texts = { ...this.originals, ...Object.fromEntries(chosen.filter(({ file }) => CAN_BE_MERGED.test(file)).map(({ file, content }) => [file, content.toString('utf8')])) };
+    const isNew = JSON.stringify(texts) !== JSON.stringify(this.originals);
+    if (isNew && whyNotWritable(this.projectRoot, this.pathOf(ORIGINALS)) === null) {
+      writeFileSync(this.pathOf(ORIGINALS), packTexts(texts));
+    }
   }
 }
 
@@ -102,7 +131,7 @@ ${nameList(unanswered)}
 
 Choose, and run the same command again with one of:
   --keep-mine   Keep these as they are, and install everything else.
-  --replace     Replace them. The originals are first copied to ${BACKUP}/.
+  --replace     Replace them, after copying the originals to ${BACKUP}/. Changes that can be merged stay.
 
 If you are an agent, ask the user. If nobody has changed them, they come from an older NoSlop, and --replace is the right choice.`);
   }

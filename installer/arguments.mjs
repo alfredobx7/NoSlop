@@ -12,7 +12,8 @@ Options:
   --with-instructions   Also install the personal instructions, which the agent loads every session.
   --without-hooks       Do not install the hooks that stop code edits until pstack is read (Codex).
   --keep-mine           Keep the files that the project already has under the same name.
-  --replace             Replace them, after copying them to .noslop-backup/. Without a choice, nothing is overwritten.
+  --replace             Replace the ones that cannot be merged, after copying them to .noslop-backup/.
+                        Without a choice, nothing is overwritten.
   -h, --help            Show this help.`;
 
 function requireFolder(value, option) {
