@@ -4,7 +4,7 @@ import { addHooks, canAddHooks, GATE } from './agent-hooks.mjs';
 import { appendLineIfMissing } from './files.mjs';
 import { registerInstructionsInConfig } from './opencode.mjs';
 import { AgentFiles, backUpOwnFiles, stopAtConflicts } from './own-files.mjs';
-import { NOT_WRITABLE, whyNotWritable } from './places.mjs';
+import { NOT_WRITABLE, whyNotWritable } from '../skills/noslop-setup/templates/shared/checks/places.mjs';
 import { plannedFiles } from './planned-files.mjs';
 import { resolveProjectRoot } from './project.mjs';
 import { loadTarget, resolveAgentNames } from './targets.mjs';

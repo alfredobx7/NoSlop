@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { writeTextFile } from './files.mjs';
-import { NOT_WRITABLE, whyNotWritable } from './places.mjs';
+import { NOT_WRITABLE, whyNotWritable } from '../skills/noslop-setup/templates/shared/checks/places.mjs';
 
 const LIST = 'noslop-files.json';
 const BACKUP = '.noslop-backup';

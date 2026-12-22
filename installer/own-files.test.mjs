@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test';
@@ -94,6 +94,23 @@ describe('files of the user with the same name', () => {
 
   test('cannot be both kept and replaced', () => {
     assert.throws(() => install('claude', '--keep-mine', '--replace'), /one of --keep-mine and --replace/);
+  });
+});
+
+describe('AGENTS.md', () => {
+  test('gets its line also when CLAUDE.md is the same file, and not when the file has a name outside', () => {
+    put('AGENTS.md', 'mine\n');
+    linkSync(path('AGENTS.md'), path('CLAUDE.md'));
+    install('codex', '--with-instructions');
+    assert.match(read('CLAUDE.md'), /^mine\nAlways read/);
+    linkSync(path('AGENTS.md'), `${project}-elsewhere.md`);
+    try {
+      put('AGENTS.md', 'mine\n');
+      assert.match(install('codex', '--with-instructions'), /AGENTS\.md NOT changed \(a hard link/);
+      assert.equal(read('AGENTS.md'), 'mine\n');
+    } finally {
+      rmSync(`${project}-elsewhere.md`);
+    }
   });
 });
 

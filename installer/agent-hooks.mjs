@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeTextFile } from './files.mjs';
-import { whyNotWritable } from './places.mjs';
+import { whyNotWritable } from '../skills/noslop-setup/templates/shared/checks/places.mjs';
 
 const GATE_FILE = /^(?!.*\.test\.mjs$).*\.mjs$/;
 

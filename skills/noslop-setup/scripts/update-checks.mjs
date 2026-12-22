@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { agentsToUpdate, dashboardNote, hookFiles } from './agent-hooks.mjs';
 import { checkFiles, newestVersions, readTemplate } from './project-files.mjs';
+import { writeInside } from './stay-inside.mjs';
 
 const TOOLS = 'checks/tools.json';
 
@@ -30,10 +31,7 @@ function update(project) {
   const hooks = hookFiles(agents, readTemplate).map(({ file, change }) => ({ file, text: change(read(file)) }));
   const files = [...checkFiles((file) => read(file) !== null), ...hooks, ...(tools === null ? [] : [{ file: TOOLS, text: newVersions(tools) }])];
   const changed = files.filter(({ file, text }) => read(file)?.replaceAll('\r\n', '\n') !== text.replaceAll('\r\n', '\n'));
-  for (const { file, text } of changed) {
-    mkdirSync(dirname(pathOf(file)), { recursive: true });
-    writeFileSync(pathOf(file), text);
-  }
+  writeInside(project, changed);
   return { changed: changed.map(({ file }) => file), agents };
 }
 
