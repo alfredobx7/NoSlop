@@ -1,10 +1,5 @@
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-
-export function copyFolderContents(source, destination) {
-  mkdirSync(destination, { recursive: true });
-  cpSync(source, destination, { recursive: true, force: true });
-}
 
 export function writeTextFile(path, text) {
   mkdirSync(dirname(path), { recursive: true });

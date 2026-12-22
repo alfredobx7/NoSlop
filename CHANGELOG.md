@@ -4,6 +4,10 @@ Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-
 
 ## Unreleased
 
+### Fixed
+
+- The installer no longer overwrites your own skills, subagents, documents, hooks or instructions with the same name. It checks everything first, changes nothing when there is a conflict, and lets you choose `--keep-mine` or `--replace`. **If you installed NoSlop before, the next update asks once.**
+
 ### Added
 
 - The pstack gate for Codex. Installing NoSlop for Codex adds hooks that stop code edits until pstack has been read in the session. Leave them out with `--without-hooks`.

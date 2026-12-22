@@ -62,13 +62,22 @@ test('hooks the project already has are kept, and ours are not added twice', () 
   assert.equal(commandsFor(hooks, 'PreToolUse')[0], 'node mine.mjs');
 });
 
+test('a hook of the user in the same group as ours stays', () => {
+  install('codex');
+  const hooks = readHooks();
+  hooks.hooks.PreToolUse[0].hooks.push({ type: 'command', command: 'node .agents/hooks/mine-codex.mjs' });
+  writeFileSync(file(...CODEX_HOOKS), JSON.stringify(hooks));
+  install('codex');
+  assert.deepEqual(commandsFor(readHooks(), 'PreToolUse').map((command) => command.includes('mine-codex.mjs')), [true, false]);
+});
+
 test('a hooks file that cannot be read is left alone, and the installer says so', () => {
   mkdirSync(file('.codex'));
   for (const text of ['{ not json', '{"hooks":{"Stop":"node stop.mjs"}}', '[]']) {
     writeFileSync(file(...CODEX_HOOKS), text);
     install('codex');
     assert.equal(readFileSync(file(...CODEX_HOOKS), 'utf8'), text);
-    assert.match(output.join('\n'), /could not read \.codex[\\/]hooks\.json, so the pstack gate was not added/);
+    assert.match(output.join('\n'), /could not use \.codex[\\/]hooks\.json .+, so the pstack gate was not added/);
   }
 });
 
