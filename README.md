@@ -37,7 +37,7 @@ A skill is only text. An agent can forget it, skip a test, or write "all tests p
 | "The tests pass." | They run again on a clean copy of the commit. A push needs that exact commit to be green. |
 | "I wrote a test for it." | The new test also runs on the old code, where it must fail. A test that always passes is stopped. |
 | "I followed the rules." | Lint, types, comments, timers and secrets are checked at every commit. Only new errors stop, so an old project can start today. |
-| "I read the instructions." | In Claude Code, code cannot be edited with the edit tools until the workflow has been read in that session. |
+| "I read the instructions." | In Claude Code, Codex, Cursor and Grok, code cannot be edited with the edit tools until the workflow has been read in that session. |
 | "Here is the pull request." | The description is checked, and the test results come from the real check. |
 
 ## The workflow
@@ -90,7 +90,7 @@ Options:
 | `--with-instructions` | Also installs the [personal instructions](#personal-instructions-optional), which the agent then loads every session. |
 | `--keep-mine` | Keeps the files that you already have under the same name, and installs everything else. The choice is remembered for the next update. |
 | `--replace` | Replaces the ones that cannot be merged with the update, after copying your originals to `.noslop-backup/`. |
-| `--without-hooks` | Leaves out the hooks that stop code edits until pstack has been read. Only Codex gets them from the installer so far. |
+| `--without-hooks` | Leaves out the hooks that stop code edits until pstack has been read. Codex, Cursor and Grok get them from the installer, and Claude Code from `/noslop-setup`. |
 | `--help` | Shows all options. |
 
 The installer only writes inside the agent's own folder, such as `.claude/`, and to `.noslop-backup/` when you choose `--replace`. It changes nothing else in your project unless you add `--with-instructions`, except that Codex also gets `.codex/hooks.json` for the pstack gate. It refuses to install into the NoSlop repository itself.
@@ -144,7 +144,7 @@ It runs only on your computer and uses no AI. The first project gets http://loca
 | | Claude Code | Codex, Cursor, Grok, OpenCode |
 |---|---|---|
 | Checks, log page, git hooks, pull request command | Yes | Yes, they do not depend on the agent |
-| Edits with the edit tools wait until pstack is read (not text files or shell commands) | Yes, tested | No, there it is only a written rule |
+| Edits with the edit tools wait until pstack is read (not text files or shell commands) | Yes, tested | Codex and Cursor: yes, tested. Grok: yes, but not tried in Grok yet. OpenCode: no, there it is only a written rule |
 
 Good to know:
 

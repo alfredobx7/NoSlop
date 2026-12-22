@@ -2,5 +2,10 @@
   "displayName": "Cursor",
   "folder": ".cursor",
   "instructionsPath": "rules/personal-instructions.mdc",
-  "instructionsHeader": "---\ndescription: Personal instructions for AI-written code\nalwaysApply: true\n---\n\n"
+  "instructionsHeader": "---\ndescription: Personal instructions for AI-written code\nalwaysApply: true\n---\n\n",
+  "hooks": {
+    "gate": "cursor-grok.mjs",
+    "config": ".cursor/hooks.json",
+    "template": "cursor-hooks.json"
+  }
 }

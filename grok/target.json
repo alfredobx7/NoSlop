@@ -1,5 +1,11 @@
 {
   "displayName": "Grok",
   "folder": ".grok",
-  "instructionsPath": "rules/personal-instructions.md"
+  "instructionsPath": "rules/personal-instructions.md",
+  "hooks": {
+    "gate": "cursor-grok.mjs",
+    "config": ".grok/hooks/noslop.json",
+    "template": "grok-hooks.json",
+    "approve": "/hooks-trust"
+  }
 }

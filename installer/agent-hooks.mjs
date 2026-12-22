@@ -1,15 +1,18 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeTextFile } from './files.mjs';
 import { whyNotWritable } from '../skills/noslop-setup/templates/shared/checks/places.mjs';
 
-const GATE_FILE = /^(?!.*\.test\.mjs$).*\.mjs$/;
+const SHARED_GATE = 'pstack-gate.mjs';
 
 export const GATE = 'hooks';
 
-export const gateFiles = (repositoryRoot) => readdirSync(join(repositoryRoot, 'hooks')).filter((name) => GATE_FILE.test(name)).map((name) => ({ file: `${GATE}/${name}`, source: join(repositoryRoot, 'hooks', name), unit: GATE }));
+export const gateFiles = (repositoryRoot, target) => [target.hooks.gate, SHARED_GATE].map((name) => ({ file: `${GATE}/${name}`, source: join(repositoryRoot, 'hooks', name), unit: GATE }));
 
 function withoutHooks(group, isOurs) {
+  if (isOurs(group)) {
+    return [];
+  }
   if (!Array.isArray(group.hooks) || !group.hooks.some(isOurs)) {
     return [group];
   }
@@ -22,8 +25,9 @@ const isHookList = (groups) => Array.isArray(groups) && groups.every((group) => 
 function mergeHooks(existing, template, gate) {
   const ourCommand = new RegExp(`${gate.map((part) => part.replaceAll('.', '\\.')).join('\\W+')}\\b`);
   const isOurs = (hook) => ourCommand.test(hook?.command ?? '');
-  const merged = { ...existing, hooks: { ...existing.hooks } };
-  for (const [event, groups] of Object.entries(template.hooks)) {
+  const { hooks: ours, description, ...form } = template;
+  const merged = { ...(description && !existing.description ? { description } : {}), ...form, ...existing, hooks: { ...existing.hooks } };
+  for (const [event, groups] of Object.entries(ours)) {
     const kept = (merged.hooks[event] ?? []).flatMap((group) => withoutHooks(group, isOurs));
     merged.hooks[event] = [...kept, ...groups];
   }
@@ -56,5 +60,6 @@ export function addHooks({ repositoryRoot, target, projectRoot }) {
   const config = join(projectRoot, target.hooks.config);
   const template = JSON.parse(readFileSync(join(repositoryRoot, 'hooks', target.hooks.template), 'utf8'));
   writeTextFile(config, `${JSON.stringify(mergeHooks(readExisting(config), template, [target.folder, 'hooks', target.hooks.gate]), null, 2)}\n`);
-  return `pstack gate installed in ${target.hooks.config}, review it once with /hooks`;
+  const { config: place, approve } = target.hooks;
+  return `pstack gate installed in ${place}${approve ? `, review it once with ${approve}` : ''}`;
 }

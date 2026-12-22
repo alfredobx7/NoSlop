@@ -95,12 +95,38 @@ test('--without-hooks installs the skills and no gate', () => {
   assert.ok(!existsSync(file('.agents', 'hooks')));
 });
 
-test('agents without a gate yet get no hooks', () => {
-  install('cursor', 'grok', 'opencode');
-  for (const folder of ['.cursor', '.grok', '.opencode']) {
-    assert.ok(!existsSync(file(folder, 'hooks')), folder);
-  }
-  assert.ok(!existsSync(file('.codex')));
+test('an agent without a gate yet gets no hooks', () => {
+  install('opencode');
+  assert.ok(!existsSync(file('.opencode', 'hooks')) && !existsSync(file('.codex')));
+});
+
+test('Cursor gets the gate in its own form, next to the hooks it already has, and only once', () => {
+  mkdirSync(file('.cursor'));
+  writeFileSync(file('.cursor', 'hooks.json'), JSON.stringify({ version: 1, hooks: { preToolUse: [{ command: 'node mine.mjs' }], stop: [{ command: './done.sh' }] } }));
+  install('cursor');
+  install('cursor');
+  const { version, hooks } = JSON.parse(readFileSync(file('.cursor', 'hooks.json'), 'utf8'));
+  assert.equal(version, 1);
+  assert.deepEqual(hooks.preToolUse.map(({ command }) => command.includes('cursor-grok.mjs')), [false, true]);
+  mkdirSync(file('src'));
+  const input = JSON.stringify({ conversation_id: 's', hook_event_name: 'preToolUse', workspace_roots: [project], tool_name: 'Write', tool_input: { file_path: file('app.js') } });
+  const result = spawnSync(hooks.preToolUse[1].command, { cwd: file('src'), shell: true, input, encoding: 'utf8' });
+  assert.equal(JSON.parse(result.stdout).permission, 'deny', result.stderr);
+  assert.match('Read', new RegExp(hooks.postToolUse[0].matcher));
+  assert.deepEqual([hooks.preToolUse[1].failClosed, hooks.stop.length], [true, 1]);
+  assert.deepEqual(readdirSync(file('.cursor', 'hooks')).sort(), ['cursor-grok.mjs', 'pstack-gate.mjs']);
+  assert.doesNotMatch(output.join('\n'), /review it once/);
+});
+
+test('Grok gets the gate in a file of its own, and it answers from a folder in the project', () => {
+  install('grok');
+  mkdirSync(file('src'));
+  const { hooks } = JSON.parse(readFileSync(file('.grok', 'hooks', 'noslop.json'), 'utf8'));
+  const [{ command }] = hooks.PreToolUse[0].hooks;
+  const input = JSON.stringify({ hookEventName: 'PreToolUse', sessionId: 's', cwd: file('src'), workspaceRoot: project, toolName: 'write', toolInput: { file_path: file('src', 'app.js') } });
+  const result = spawnSync(command, { cwd: file('src'), shell: true, input, encoding: 'utf8' });
+  assert.equal(JSON.parse(result.stdout).decision, 'deny', result.stderr);
+  assert.match(output.join('\n'), /review it once with \/hooks-trust/);
 });
 
 test('a hook of the project whose file is also called codex.mjs is kept', () => {

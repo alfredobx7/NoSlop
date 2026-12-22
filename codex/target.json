@@ -6,6 +6,7 @@
   "hooks": {
     "gate": "codex.mjs",
     "config": ".codex/hooks.json",
-    "template": "codex-hooks.json"
+    "template": "codex-hooks.json",
+    "approve": "/hooks"
   }
 }

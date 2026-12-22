@@ -1,0 +1,50 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.grok','hooks','cursor-grok.mjs');let d=process.env.GROK_WORKSPACE_ROOT||process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.grok','hooks','cursor-grok.mjs');let d=process.env.GROK_WORKSPACE_ROOT||process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.grok','hooks','cursor-grok.mjs');let d=process.env.GROK_WORKSPACE_ROOT||process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.grok','hooks','cursor-grok.mjs');let d=process.env.GROK_WORKSPACE_ROOT||process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.cursor','hooks','cursor-grok.mjs');let d=process.env.CURSOR_PROJECT_DIR||process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\""
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.cursor','hooks','cursor-grok.mjs');let d=process.env.CURSOR_PROJECT_DIR||process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\""
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.cursor','hooks','cursor-grok.mjs');let d=process.env.CURSOR_PROJECT_DIR||process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+        "matcher": "^(Write|Delete|Shell)$",
+        "failClosed": true,
+        "timeout": 30
+      }
+    ],
+    "beforeReadFile": [
+      {
+        "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.cursor','hooks','cursor-grok.mjs');let d=process.env.CURSOR_PROJECT_DIR||process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\""
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.cursor','hooks','cursor-grok.mjs');let d=process.env.CURSOR_PROJECT_DIR||process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\"",
+        "matcher": "^(Shell|Read)$"
+      }
+    ],
+    "preCompact": [
+      {
+        "command": "node -e \"const p=require('path'),f=require('fs'),g=p.join('.cursor','hooks','cursor-grok.mjs');let d=process.env.CURSOR_PROJECT_DIR||process.cwd();while(!f.existsSync(p.join(d,g))&&p.dirname(d)!==d)d=p.dirname(d);import(require('url').pathToFileURL(p.join(d,g)))\""
+      }
+    ]
+  }
+}

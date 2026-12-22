@@ -29,7 +29,7 @@ export function plannedFiles({ repositoryRoot, target, withInstructions, withGat
     ...subagentFiles(repositoryRoot, target),
     ...filesIn(repositoryRoot, 'docs'),
     ...(withInstructions ? [instructionFile(repositoryRoot, target)] : []),
-    ...(withGate ? gateFiles(repositoryRoot) : []),
+    ...(withGate ? gateFiles(repositoryRoot, target) : []),
   ];
   return files.map((planned) => ({ ...planned, unit: planned.unit ?? planned.file, content: planned.source ? readFileSync(planned.source) : Buffer.from(planned.text) }));
 }
