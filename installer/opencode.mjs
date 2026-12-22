@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { writeTextFile } from './files.mjs';
+import { NOT_WRITABLE, whyNotWritable } from './places.mjs';
 
 const FRONTMATTER = /^---\n(?<header>[\s\S]*?)\n---(?:\n(?<body>[\s\S]*))?$/;
 const ONE_LINE_DESCRIPTION = /^description:[ \t]+[^\s>|].*$/m;
@@ -34,18 +35,22 @@ function readInstructionsListing(configPath, instructionsReference) {
   }
 }
 
-function createConfig(agentRoot, configName, instructionsReference) {
+function createConfig(projectRoot, agentRoot, configName, instructionsReference) {
+  const problem = whyNotWritable(projectRoot, join(agentRoot, configName));
+  if (problem) {
+    return `${configName} NOT changed${NOT_WRITABLE[problem]}: add "${instructionsReference}" to its "instructions" list yourself`;
+  }
   const config = { $schema: 'https://opencode.ai/config.json', instructions: [instructionsReference] };
   writeTextFile(join(agentRoot, configName), `${JSON.stringify(config, null, 2)}\n`);
   return `${configName} created`;
 }
 
-export function registerInstructionsInConfig(agentRoot, configFiles, instructionsReference) {
+export function registerInstructionsInConfig(projectRoot, agentRoot, configFiles, instructionsReference) {
   const existingConfig = configFiles
     .map((configName) => join(agentRoot, configName))
     .find((configPath) => existsSync(configPath));
   if (!existingConfig) {
-    return createConfig(agentRoot, configFiles[0], instructionsReference);
+    return createConfig(projectRoot, agentRoot, configFiles[0], instructionsReference);
   }
   const configName = basename(existingConfig);
   const listing = readInstructionsListing(existingConfig, instructionsReference);

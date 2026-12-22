@@ -11,6 +11,8 @@ Options:
   --project <folder>    Install into this folder instead of the current one.
   --with-instructions   Also install the personal instructions, which the agent loads every session.
   --without-hooks       Do not install the hooks that stop code edits until pstack is read (Codex).
+  --keep-mine           Keep the files that the project already has under the same name.
+  --replace             Replace them, after copying them to .noslop-backup/. Without a choice, nothing is overwritten.
   -h, --help            Show this help.`;
 
 function requireFolder(value, option) {
@@ -22,7 +24,7 @@ function requireFolder(value, option) {
 }
 
 export function parseArguments(argv, currentFolder) {
-  const parsed = { agents: [], project: currentFolder, withInstructions: false, withHooks: true, help: false };
+  const parsed = { agents: [], project: currentFolder, withInstructions: false, withHooks: true, keepMine: false, replace: false, help: false };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === '-h' || argument === '--help') {
@@ -31,6 +33,10 @@ export function parseArguments(argv, currentFolder) {
       parsed.withInstructions = true;
     } else if (argument === '--without-hooks') {
       parsed.withHooks = false;
+    } else if (argument === '--keep-mine') {
+      parsed.keepMine = true;
+    } else if (argument === '--replace') {
+      parsed.replace = true;
     } else if (argument === '--project') {
       parsed.project = requireFolder(argv[index + 1], '--project');
       index += 1;
@@ -41,6 +47,9 @@ export function parseArguments(argv, currentFolder) {
     } else {
       parsed.agents.push(argument);
     }
+  }
+  if (parsed.keepMine && parsed.replace) {
+    throw new UsageError('Choose one of --keep-mine and --replace.');
   }
   if (!parsed.help && parsed.agents.length === 0) {
     throw new UsageError('Name at least one agent.');

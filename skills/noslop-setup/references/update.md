@@ -4,7 +4,7 @@ The checks in a project are copies. Updating NoSlop itself does not change them.
 
 ## Update
 
-1. The user runs the install command again, so this skill is the newest version. If there are uncommitted files, they are committed first.
+1. The user runs the install command again, so this skill is the newest version. If the installer stops and lists files, show the list to the user and ask which to keep. Never choose `--replace` for them. If there are uncommitted files, they are committed first.
 2. Make a branch, such as `update-checks`.
 3. Run `node <this skill's folder>/scripts/update-checks.mjs`. It replaces our files in `checks/`. It also adds the hook that starts the dashboard, in `.claude/settings.json` and `.codex/hooks.json`. It keeps `settings.json`, `own-hooks.json` and the project's own rules.
 4. Run `git diff`. If the project had changed one of our files, show the user what was replaced.

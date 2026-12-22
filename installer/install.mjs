@@ -1,50 +1,52 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HELP_TEXT, parseArguments } from './arguments.mjs';
-import { installHooks } from './agent-hooks.mjs';
-import { appendLineIfMissing, copyFolderContents, writeTextFile } from './files.mjs';
-import { readOpenCodeSubagents, registerInstructionsInConfig } from './opencode.mjs';
+import { addHooks, canAddHooks, GATE } from './agent-hooks.mjs';
+import { appendLineIfMissing } from './files.mjs';
+import { registerInstructionsInConfig } from './opencode.mjs';
+import { AgentFiles, backUpOwnFiles, stopAtConflicts } from './own-files.mjs';
+import { NOT_WRITABLE, whyNotWritable } from './places.mjs';
+import { plannedFiles } from './planned-files.mjs';
 import { resolveProjectRoot } from './project.mjs';
 import { loadTarget, resolveAgentNames } from './targets.mjs';
 
-function installSubagents(repositoryRoot, target, agentRoot) {
-  const source = join(repositoryRoot, 'agents');
-  const destination = join(agentRoot, 'agents');
-  if (target.subagentFormat !== 'opencode') {
-    copyFolderContents(source, destination);
-    return;
+function addToAgentsMd(projectRoot, line) {
+  const path = join(projectRoot, 'AGENTS.md');
+  const problem = whyNotWritable(projectRoot, path);
+  if (problem) {
+    return `AGENTS.md NOT changed${NOT_WRITABLE[problem]}: add this line yourself: ${line}`;
   }
-  for (const subagent of readOpenCodeSubagents(source)) {
-    writeTextFile(join(destination, subagent.fileName), subagent.text);
-  }
+  return appendLineIfMissing(path, line) ? 'AGENTS.md updated' : 'AGENTS.md already up to date';
 }
 
-function installInstructions(repositoryRoot, target, projectRoot, agentRoot) {
-  const instructions = readFileSync(join(repositoryRoot, 'instructions', 'personal-instructions.md'), 'utf8');
-  writeTextFile(join(agentRoot, target.instructionsPath), (target.instructionsHeader ?? '') + instructions);
+function registerInstructions(target, projectRoot) {
   const notes = ['personal instructions installed'];
   if (target.agentsMdLine) {
-    const added = appendLineIfMissing(join(projectRoot, 'AGENTS.md'), target.agentsMdLine);
-    notes.push(added ? 'AGENTS.md updated' : 'AGENTS.md already up to date');
+    notes.push(addToAgentsMd(projectRoot, target.agentsMdLine));
   }
   if (target.configFiles) {
     const reference = `${target.folder}/${target.instructionsPath}`;
-    notes.push(registerInstructionsInConfig(agentRoot, target.configFiles, reference));
+    notes.push(registerInstructionsInConfig(projectRoot, join(projectRoot, target.folder), target.configFiles, reference));
   }
   return notes;
 }
 
-export function installAgent({ repositoryRoot, projectRoot, agentName, withInstructions, withHooks = true }) {
+function planAgent({ repositoryRoot, projectRoot, agentName, withInstructions, withHooks }) {
   const target = loadTarget(repositoryRoot, agentName);
-  const agentRoot = join(projectRoot, target.folder);
-  installSubagents(repositoryRoot, target, agentRoot);
-  copyFolderContents(join(repositoryRoot, 'skills'), join(agentRoot, 'skills'));
-  copyFolderContents(join(repositoryRoot, 'docs'), join(agentRoot, 'docs'));
-  const notes = withInstructions ? installInstructions(repositoryRoot, target, projectRoot, agentRoot) : [];
-  if (withHooks && target.hooks) {
-    notes.push(installHooks({ repositoryRoot, target, projectRoot, agentRoot }));
-  }
-  return [`${target.displayName.padEnd(12)} -> ${agentRoot}`, ...notes].join(', ');
+  const wantsGate = withHooks && Boolean(target.hooks);
+  const withGate = wantsGate && canAddHooks(projectRoot, target);
+  const agentFiles = new AgentFiles(projectRoot, target.folder, plannedFiles({ repositoryRoot, target, withInstructions, withGate }));
+  return { target, withGate, gateProblem: wantsGate && !withGate, agentFiles };
+}
+
+function installAgent({ target, withGate, gateProblem, agentFiles }, { repositoryRoot, projectRoot, withInstructions, replace }) {
+  const kept = agentFiles.write(replace);
+  const notes = [
+    ...(withInstructions && !kept.includes(target.instructionsPath) ? registerInstructions(target, projectRoot) : []),
+    ...(withGate && !kept.includes(GATE) ? [addHooks({ repositoryRoot, target, projectRoot })] : []),
+    ...(gateProblem ? [`could not use ${target.hooks.config} (unreadable, or not a plain file in the project), so the pstack gate was not added`] : []),
+    ...(kept.length > 0 ? [`kept yours: ${kept.map((unit) => `${target.folder}/${unit}`).join(', ')}`] : []),
+  ];
+  return [`${target.displayName.padEnd(12)} -> ${join(projectRoot, target.folder)}`, ...notes].join(', ');
 }
 
 export function runInstaller({ argv, currentFolder, repositoryRoot, log }) {
@@ -55,9 +57,17 @@ export function runInstaller({ argv, currentFolder, repositoryRoot, log }) {
   }
   const agentNames = resolveAgentNames(options.agents);
   const projectRoot = resolveProjectRoot(currentFolder, options.project);
+  const context = { ...options, repositoryRoot, projectRoot };
+  const agents = agentNames.map((agentName) => planAgent({ ...context, agentName }));
+  const agentFiles = agents.map((agent) => agent.agentFiles);
+  stopAtConflicts(projectRoot, agentFiles, options);
   log(`Installing into ${projectRoot}`);
-  for (const agentName of agentNames) {
-    log(installAgent({ repositoryRoot, projectRoot, agentName, withInstructions: options.withInstructions, withHooks: options.withHooks }));
+  const backup = options.replace ? backUpOwnFiles(projectRoot, agentFiles) : null;
+  if (backup) {
+    log(`Your own versions were copied to ${backup}`);
+  }
+  for (const agent of agents) {
+    log(installAgent(agent, context));
   }
   log('Done. Start a new agent session in the project to load the changes.');
 }

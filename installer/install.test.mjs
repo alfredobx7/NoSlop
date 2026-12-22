@@ -150,12 +150,12 @@ test('the command line exits with 1 and explains a mistake', () => {
   assert.ok(!existsSync(projectFile('.claude')));
 });
 
-test('the command line exits with 1 and names the failure when copying fails', () => {
+test('the command line exits with 1 and names the place when it cannot write', () => {
   mkdirSync(projectFile('.claude'));
   writeFileSync(projectFile('.claude', 'skills'), 'a file where the skills folder should go');
   const result = spawnSync(process.execPath, [join(REPOSITORY_ROOT, 'installer', 'cli.mjs'), 'claude'], { cwd: project, encoding: 'utf8' });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /^Install failed: /);
+  assert.match(result.stderr, /^Nothing was changed[\s\S]*\.claude\/skills/);
 });
 
 test('refuses to install into the NoSlop repository itself', () => {
