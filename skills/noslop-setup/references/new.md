@@ -15,7 +15,7 @@ Understand the idea before anything else. Never propose a tech stack until the u
 3. Restate the idea in a few plain sentences and ask whether it is right. If it is not, ask more questions and restate it again. After two corrections, list what is still unclear and ask whether to continue with the idea as it stands.
 4. Only then, if the user has not already named a tech stack, ask whether they have one in mind. If not, propose one, and tie each choice to something the user said (for example "Electron, because it must run offline on Windows"). Wait for a yes.
 
-Then show one setup plan and wait for a yes: the list of programs from `check-computer.mjs`, the packages, where the project lives (only on this computer or on GitHub), and whether changes that can be seen need screenshots.
+Then show one setup plan and wait for a yes: the list of programs from `check-computer.mjs`, the packages, where the project lives (only on this computer or on GitHub), whether GitHub should check every pull request ([what it does](checks.md#on-github)), and whether changes that can be seen need screenshots.
 
 Write the confirmed idea, the answers, the tech stack, the operating system and the plan to `docs/project.md`. Every later step reads from it.
 

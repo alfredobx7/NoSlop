@@ -9,7 +9,8 @@ The checks in a project are copies. Updating NoSlop itself does not change them.
 3. Run `node <this skill's folder>/scripts/update-checks.mjs`. It replaces our files in `checks/`. It keeps `settings.json`, `own-hooks.json` and the project's own rules.
 4. Run `git diff`. If the project had changed one of our files, show the user what was replaced.
 5. If `package.json` or `pyproject.toml` lists the tools, compare their versions with `templates/versions.json` in this skill. Show the user the differences, and update and install only after a yes.
-6. Run `node checks/hooks/turn-on.mjs`, commit, and run `node checks/check.mjs`.
+6. If the project is on GitHub and has no `.github/workflows/pull-request.yml`, ask [the question about GitHub](checks.md#on-github). On a yes, run `add-checks.mjs` again with the same options and `--github`. It leaves the other files alone.
+7. Run `node checks/hooks/turn-on.mjs`, commit, and run `node checks/check.mjs`.
 
 ## Remove
 
@@ -17,4 +18,5 @@ Do it in this order, because the hooks stop every commit when `checks/` is gone:
 
 1. Delete `pre-commit`, `pre-merge-commit`, `commit-msg` and `pre-push` in git's hooks folder (`git rev-parse --git-common-dir`, then `hooks/`), but only files that contain `NoSlop`. With Husky, delete the `git-hook.mjs` lines in `.husky/` instead. Everyone else with a clone must do the same before they pull the removal. If the project has its own hooks in a folder, turn them on again: `git config core.hooksPath <folder>`.
 2. Delete the `claude-hook.mjs` entries in `.claude/settings.json` and the NoSlop block in `AGENTS.md`.
-3. Delete `checks/` and the settings files that were added, after the user has seen the list. Also remove the `check` script and the tools that were added to `package.json`.
+3. Delete `.github/workflows/pull-request.yml`, if it runs `checks/`. If its checks are required on GitHub, the user removes them from the ruleset first, or nothing can be merged.
+4. Delete `checks/` and the settings files that were added, after the user has seen the list. Also remove the `check` script and the tools that were added to `package.json`.

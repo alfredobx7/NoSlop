@@ -7,6 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-
 ### Added
 
 - The pstack gate for Codex. Installing NoSlop for Codex adds hooks that stop code edits until pstack has been read in the session. Leave them out with `--without-hooks`.
+- Checks on GitHub for every pull request: at most 400 lines of code, lint and tests. Tests, documentation, lint and lock files do not count as code. `/noslop-setup` asks if a project wants them too.
 
 ## 2.0.0 (2026-12-20)
 

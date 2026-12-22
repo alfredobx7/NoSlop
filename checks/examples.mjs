@@ -123,6 +123,7 @@ export const CLEAN_FILES = {
   'clean/sum.test.js': 'describe("sum", () => {\n  it("adds", () => expect(1 + 1).toBe(2));\n});\n',
   'clean/login.test.js': `export const login = { password: "${FAKE_PASSWORD}" };\n`,
   'clean/api.py': 'from fastapi import Depends, FastAPI, File, Query\n\napp = FastAPI()\n\n\ndef database():\n    return 1\n\n\n@app.get("/")\ndef index(db=Depends(database), page=Query(1), upload=File(None)):\n    return db, page, upload\n',
+  'fastapi/__init__.py': 'from typing import Any\n\nDepends: Any = None\nFile: Any = None\nQuery: Any = None\nFastAPI: Any = None\n',
   'clean/package/__init__.py': 'from .core import run\n',
   'clean/package/core.py': 'def run() -> int:\n    return 1\n',
   'clean/routes.js': 'export const routes = { resetPassword: "/api/v1/reset-password" };\n',

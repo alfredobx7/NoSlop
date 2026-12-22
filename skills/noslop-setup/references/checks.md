@@ -16,6 +16,7 @@ The checks run lint, types, secrets, the build and the tests. A push needs a gre
    - Add `--claude` when the project is used with Claude Code, `--build "<command>"` when there is a build, and `--base main` when there is no GitHub repository.
    - A project without `package.json` does not get one. The tools are then installed inside `.git`, so the project's own tools never see them.
    - It never changes a file that has other content. It lists those files, so show them to the user.
+   - Add `--github` when the user says yes to checks on GitHub. See [On GitHub](#on-github).
    - Add `--own-check "<name>=<command>"` for a lint command that the project already has.
    - Add `--own-hooks <folder>` when the project keeps git hooks in a folder.
    - Add `--list` to see what would happen without writing anything.
@@ -26,6 +27,21 @@ The checks run lint, types, secrets, the build and the tests. A push needs a gre
    - `javascript.globals` in `biome.json` for plain scripts that share functions.
    - `alsoCopy` in `checks/settings.json` for files outside git that the tests need. Never name a file with real secrets.
    - Import boundaries, when the project has separate processes or layers (rule 6).
+
+## On GitHub
+
+Only for a project on GitHub. Ask the user: **Should GitHub check every pull request too?** Explain in plain words:
+
+- A pull request that changes more than 400 lines of code is stopped. Added and removed lines count. Tests, documentation, lint and lock files do not.
+- Lint, types, secrets, the build and the tests run on GitHub's computers, where `--no-verify` does not help.
+- It is free for public repositories. Private ones use the minutes in the user's GitHub plan.
+
+On a yes, add `--github`. It writes `.github/workflows/pull-request.yml`. Without a yes, leave it out.
+
+1. Read the install commands in the file and correct them if the project needs something else, such as another Node.js version, Python packages or a database.
+2. Change the limit with `"mostCodeLines"` in `checks/settings.json`, only when the user asks. The limit and the script on the main branch are used, so a pull request cannot raise its own limit by changing `checks/`. It can still change the workflow file, so read every change to `.github/workflows/` before you merge. Folders that should not count go in `"notCountedFiles"`.
+3. Try the limit: `node checks/pr-size.mjs`.
+4. A red check does not stop a merge until it is required. After the first pull request has run, the user opens **Settings**, **Rules**, **Rulesets**, the ruleset for the main branch, turns on **Require status checks to pass**, and adds **Code lines** and **Lint and tests**.
 
 ## Prove them
 

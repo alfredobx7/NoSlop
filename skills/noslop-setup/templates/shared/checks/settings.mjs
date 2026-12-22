@@ -17,7 +17,11 @@ const DEFAULTS = {
   mostMinutes: 30,
   screenshots: false,
   visibleFiles: '\\.(css|scss|sass|less|html|jsx|tsx|vue|svelte|astro)$',
+  mostCodeLines: 400,
+  notCountedFiles: '(^|/)(tests?|__tests__|docs?|lint)/',
 };
+
+const OTHER_CODE = /\.(sh|bash|ps1|psm1|bat|cmd|sql|graphql|go|rs|java|kts?|cs|rb|php|swift|dart|c|cc|cpp|h|hpp)$/i;
 
 const ALWAYS_SETTINGS = new RegExp('(^|/)(\\.gitignore|\\.ignore|\\.gitattributes|pytest\\.ini|tox\\.ini|setup\\.cfg|conftest\\.py|(vitest|jest|vite|playwright)\\.config\\.[^/]+)$|^checks/(?!.*\\.test\\.mjs$)');
 
@@ -54,6 +58,9 @@ export function readSettings(text) {
   if (settings.ownHooks !== null && (typeof settings.ownHooks !== 'string' || !FOLDER_INSIDE.test(settings.ownHooks))) {
     throw new SettingsError(`"ownHooks" in ${SETTINGS_FILE} is a folder inside the project, such as .githooks.`);
   }
+  if (!Number.isInteger(settings.mostCodeLines) || settings.mostCodeLines < 1) {
+    throw new SettingsError(`"mostCodeLines" in ${SETTINGS_FILE} is how many lines of code a pull request may change. It must be a whole number from 1.`);
+  }
   const matcher = (name) => {
     const pattern = new RegExp(settings[name]);
     return (file) => pattern.test(file);
@@ -62,5 +69,8 @@ export function readSettings(text) {
   const isNamedSettings = matcher('settingsFiles');
   const isSettings = (file) => ALWAYS_SETTINGS.test(file) || isNamedSettings(file);
   const isCode = matcher('codeFiles');
-  return { ...settings, mostSeconds: settings.mostMinutes * 60, isTest, isSettings, isVisible: (file) => matcher('visibleFiles')(file) && !isTest(file), isCode: (file) => isCode(file) && !isTest(file) && !isSettings(file) && !/\.d\.ts$/.test(file) };
+  const isVisible = matcher('visibleFiles');
+  const isNotCounted = matcher('notCountedFiles');
+  const countsAsCode = (file) => (isCode(file) || isVisible(file) || OTHER_CODE.test(file)) && !isTest(file) && !isSettings(file) && !isNotCounted(file);
+  return { ...settings, mostSeconds: settings.mostMinutes * 60, isTest, isSettings, countsAsCode, isVisible: (file) => isVisible(file) && !isTest(file), isCode: (file) => isCode(file) && !isTest(file) && !isSettings(file) && !/\.d\.ts$/.test(file) };
 }

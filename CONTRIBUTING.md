@@ -107,6 +107,16 @@ When you change a tool version, change it in `versions.json`, in `package.json` 
 
 ## Pull requests
 
+Maintainers: read every change to `.github/workflows/` before you merge or let it run, because a pull request can change the checks that judge it.
+
+GitHub runs three checks on every pull request: **Lint**, **Tests** and **Code lines**. A pull request may change at most 400 lines of code. Added and removed lines count. Tests, documentation, lint and lock files do not. Count them yourself first:
+
+```bash
+node skills/noslop-setup/templates/shared/checks/pr-size.mjs
+```
+
+If it is more, split the change into pull requests that each do one thing and work on their own.
+
 Work on a branch, never on `main`. Describe what is new, why, and the exact commands you ran with their results, as in the [pull request template](.github/PULL_REQUEST_TEMPLATE/change.md). If your branch has one commit, put the description in the commit message and GitHub fills it in for you. For changes that show on screen, add before-and-after screenshots.
 
 By contributing you agree that your work is published under the repository's [LICENSE](LICENSE).
