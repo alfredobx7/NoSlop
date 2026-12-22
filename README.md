@@ -123,13 +123,13 @@ Old lint and type errors stop nothing, but the build and all tests must pass. Th
 | Pull request | `node checks/pr.mjs` checks the description, pushes the branch to GitHub and fills in the test results. Only you merge. |
 | On GitHub, if you say yes | Every pull request may change at most 400 lines of code, and lint and tests run again on GitHub's computers. Tests, documentation, lint and lock files do not count. |
 
-**The dashboard** shows every branch with its title, time and result. Choose one to see which lint, type and secret checks ran, every file in the change, and what each test contains. It opens by itself when the check before a push starts. Open it yourself with:
+**The dashboard** shows every branch with its title, time and result. Choose one to see which lint, type and secret checks ran, every file in the change, and what each test contains. It starts by itself with every new session in Claude Code and Codex, and `node checks/dashboard.mjs --address` says where it is. `/noslop-setup` always sets that up. Start it yourself with:
 
 ```bash
 node checks/dashboard.mjs
 ```
 
-It runs on http://localhost:4747, only on your computer, and uses no AI. Everything is saved in `.checks/`, which git ignores.
+It runs only on your computer and uses no AI. The first project gets http://localhost:4747, and the next one 4748. Claude Code leaves it running until you turn off the computer. With only Codex, it closes with the last Codex session. Stop it with `node checks/dashboard.mjs --stop`. Everything is saved in `.checks/`, which git ignores.
 
 **What it needs:** [Node.js](https://nodejs.org) 22 or later, git, [pnpm](https://pnpm.io) and [gitleaks](https://github.com/gitleaks/gitleaks) 8.19 or later. Python projects also need Python and [uv](https://docs.astral.sh/uv/). Screenshots need Chrome or Edge. The skill lists what is missing and installs it after your yes. The [GitHub CLI](https://cli.github.com) is optional. Without it you get a link where the pull request is filled in.
 

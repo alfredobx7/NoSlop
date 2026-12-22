@@ -1,8 +1,9 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { agentsToSetUp, hookFiles } from './agent-hooks.mjs';
 import { githubChecks } from './github-checks.mjs';
-import { addClaudeSettings, addLines, addPackages, addRules } from './merge.mjs';
+import { addLines, addPackages, addRules } from './merge.mjs';
 
 const TEMPLATES = fileURLToPath(new URL('../templates', import.meta.url));
 const TOOLS = { web: ['biome'], typescript: ['biome', 'typescript'], python: ['ruff', 'pyright'] };
@@ -10,7 +11,7 @@ const FOLDERS = { web: ['web'], typescript: ['web', 'typescript'], python: ['pyt
 const PACKAGES = { biome: '@biomejs/biome', 'ast-grep': '@ast-grep/cli', typescript: 'typescript', pyright: 'pyright' };
 const IGNORED = ['node_modules/', '.tools/', '.env', '.venv/', '__pycache__/'];
 
-const readTemplate = (...path) => readFileSync(join(TEMPLATES, ...path), 'utf8');
+export const readTemplate = (...path) => readFileSync(join(TEMPLATES, ...path), 'utf8');
 
 function filesIn(folder) {
   const root = join(TEMPLATES, folder);
@@ -39,6 +40,8 @@ function settingsFor({ 'own-check': ownChecks, 'own-hooks': ownHooks, kinds, tes
 }
 
 const has = ({ project }, file) => existsSync(join(project, file));
+
+export const agentsIn = (options) => agentsToSetUp(options, (file) => has(options, file));
 
 const GITHUB_CHECKS = '.github/workflows/pull-request.yml';
 
@@ -81,6 +84,7 @@ export function planFiles(options) {
   const { npm: versions, python } = JSON.parse(readTemplate('versions.json'));
   const packages = Object.fromEntries(settings.tools.filter((tool) => PACKAGES[tool]).map((tool) => [PACKAGES[tool], versions[PACKAGES[tool]]]));
   const own = { ...(has(options, 'package.json') ? {} : { npm: packages }), ...(needsOwnRuff(options) ? { python } : {}) };
+  const agents = agentsIn(options);
   const folders = [...new Set(['shared', ...options.kinds.flatMap((kind) => FOLDERS[kind])])];
   return [
     ...folders.flatMap(filesIn).filter(({ file }) => ownSettingsFor(options, file) === null),
@@ -94,10 +98,8 @@ export function planFiles(options) {
     { file: '.gitattributes', change: (text) => addLines(text, ['/checks/** text eol=lf']) },
     { file: 'AGENTS.md', change: (text) => addRules(text, readTemplate('rules', 'AGENTS.md')) },
     ...(options.github ? [{ file: GITHUB_CHECKS, change: () => githubChecks(readTemplate('github', GITHUB_CHECKS), (file) => has(options, file), hasPrivateTools(options)), isWhole: true }] : []),
-    ...(options.claude ? [
-      { file: '.claude/settings.json', change: (text) => addClaudeSettings(text, readTemplate('claude', '.claude', 'settings.json')) },
-      ...(isSameFile(options.project, 'CLAUDE.md', 'AGENTS.md') ? [] : [{ file: 'CLAUDE.md', change: (text) => addLines(text, ['@AGENTS.md']) }]),
-    ] : []),
+    ...hookFiles(agents, readTemplate),
+    ...(agents.some(({ name }) => name === 'Claude Code') && !isSameFile(options.project, 'CLAUDE.md', 'AGENTS.md') ? [{ file: 'CLAUDE.md', change: (text) => addLines(text, ['@AGENTS.md']) }] : []),
   ];
 }
 

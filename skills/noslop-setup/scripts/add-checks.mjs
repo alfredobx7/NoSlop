@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { KINDS } from './programs.mjs';
-import { hasPrivateTools, needsOwnRuff, planFiles, settingsElsewhere, writeFiles } from './project-files.mjs';
+import { dashboardNote } from './agent-hooks.mjs';
+import { agentsIn, hasPrivateTools, needsOwnRuff, planFiles, settingsElsewhere, writeFiles } from './project-files.mjs';
 
 const HELP = `Usage: node add-checks.mjs --for web,typescript,python --tests "<command>" --test-file "<command>" [options]
 
@@ -14,7 +15,8 @@ Adds the NoSlop checks to a project. Files that already exist are never changed,
   --build <command>       Builds the project.
   --project <folder>      The default is the current folder.
   --base <branch>         What changes are compared with. The default is origin/main.
-  --claude                Also add the hooks for Claude Code.
+  --claude                Also add the hooks for Claude Code. Done by itself when .claude exists.
+  --codex                 Also add the hook for Codex. Done by itself when .agents or .codex exists.
   --github                Also check every pull request on GitHub: at most 400 lines of code, lint and tests. Ask the user first.
   --own-check <n>=<c>     A lint command the project already has: "Project lint=npm run lint". Can be repeated.
   --own-hooks <folder>    The project's own git hooks, such as .githooks. They run before ours.
@@ -22,7 +24,7 @@ Adds the NoSlop checks to a project. Files that already exist are never changed,
   --screenshots           Visible changes need images. Try node checks/screenshot.mjs --test first.`;
 
 function readOptions() {
-  const { values } = parseArgs({ options: { for: { type: 'string' }, tests: { type: 'string' }, 'test-file': { type: 'string' }, build: { type: 'string' }, project: { type: 'string', default: '.' }, base: { type: 'string', default: 'origin/main' }, claude: { type: 'boolean' }, github: { type: 'boolean' }, 'own-check': { type: 'string', multiple: true, default: [] }, list: { type: 'boolean' }, 'own-hooks': { type: 'string' }, screenshots: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
+  const { values } = parseArgs({ options: { for: { type: 'string' }, tests: { type: 'string' }, 'test-file': { type: 'string' }, build: { type: 'string' }, project: { type: 'string', default: '.' }, base: { type: 'string', default: 'origin/main' }, claude: { type: 'boolean' }, codex: { type: 'boolean' }, github: { type: 'boolean' }, 'own-check': { type: 'string', multiple: true, default: [] }, list: { type: 'boolean' }, 'own-hooks': { type: 'string' }, screenshots: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
   const kinds = values.for?.split(',') ?? [];
   const unknown = kinds.filter((kind) => !KINDS.includes(kind));
   if (values.help || kinds.length === 0 || !values.tests || !values['test-file'] || unknown.length > 0) {
@@ -58,8 +60,10 @@ function shortList(files) {
 
 try {
   const options = readOptions();
+  const agents = agentsIn(options);
   const { added, extended, kept } = writeFiles(options.project, planFiles(options), options.list);
   console.log(`${options.list ? 'Would add' : 'Added'} ${added.length} files${options.list ? `:\n${shortList(added)}` : ''}\n${options.list ? 'Would add lines to' : 'Added lines to'}: ${extended.join(', ') || 'nothing'}`);
+  console.log(dashboardNote(agents));
   const elsewhere = settingsElsewhere(options);
   if (elsewhere.length > 0) {
     console.log(`\nThe project has its own settings for these tools, so ours were not added:\n${elsewhere.map(({ file, own }) => `  ${own} (instead of ${file})`).join('\n')}`);

@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkFiles, newestVersions } from './project-files.mjs';
+import { agentsToUpdate, dashboardNote, hookFiles } from './agent-hooks.mjs';
+import { checkFiles, newestVersions, readTemplate } from './project-files.mjs';
 
 const TOOLS = 'checks/tools.json';
 
@@ -25,19 +26,21 @@ function update(project) {
     throw new Error(`${project} does not have the NoSlop checks. Add them with add-checks.mjs.`);
   }
   const tools = read(TOOLS);
-  const files = [...checkFiles((file) => read(file) !== null), ...(tools === null ? [] : [{ file: TOOLS, text: newVersions(tools) }])];
+  const agents = agentsToUpdate((file) => existsSync(pathOf(file)), read);
+  const hooks = hookFiles(agents, readTemplate).map(({ file, change }) => ({ file, text: change(read(file)) }));
+  const files = [...checkFiles((file) => read(file) !== null), ...hooks, ...(tools === null ? [] : [{ file: TOOLS, text: newVersions(tools) }])];
   const changed = files.filter(({ file, text }) => read(file)?.replaceAll('\r\n', '\n') !== text.replaceAll('\r\n', '\n'));
   for (const { file, text } of changed) {
     mkdirSync(dirname(pathOf(file)), { recursive: true });
     writeFileSync(pathOf(file), text);
   }
-  return changed.map(({ file }) => file);
+  return { changed: changed.map(({ file }) => file), agents };
 }
 
 try {
   const { values } = parseArgs({ options: { project: { type: 'string', default: '.' } } });
-  const changed = update(resolve(values.project));
-  console.log(changed.length === 0 ? 'The checks are already up to date.' : `Updated ${changed.length} files in checks/. Your settings, your own hooks and your own rules are the same as before.\ngit diff shows every change.${changed.includes(TOOLS) ? '\nThe tools have new versions: run node checks/install-tools.mjs.' : ''}`);
+  const { changed, agents } = update(resolve(values.project));
+  console.log(changed.length === 0 ? 'The checks are already up to date.' : `Updated ${changed.length} files: ${changed.filter((file) => !file.startsWith('checks/')).concat('checks/').join(', ')}. Your settings, your own hooks and your own rules are the same as before.\ngit diff shows every change.\n${dashboardNote(agents)}${changed.includes(TOOLS) ? '\nThe tools have new versions: run node checks/install-tools.mjs.' : ''}`);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
