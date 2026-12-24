@@ -10,7 +10,6 @@ Name several with spaces or commas, for example: claude cursor
 Options:
   --project <folder>    Install into this folder instead of the current one.
   --with-instructions   Also install the personal instructions, which the agent loads every session.
-  --without-hooks       Do not install the hooks that stop code edits until pstack is read (Codex).
   --keep-mine           Keep the files that the project already has under the same name.
   --replace             Replace the ones that cannot be merged, after copying them to .noslop-backup/.
                         Without a choice, nothing is overwritten.
@@ -25,15 +24,13 @@ function requireFolder(value, option) {
 }
 
 export function parseArguments(argv, currentFolder) {
-  const parsed = { agents: [], project: currentFolder, withInstructions: false, withHooks: true, keepMine: false, replace: false, help: false };
+  const parsed = { agents: [], project: currentFolder, withInstructions: false, keepMine: false, replace: false, help: false };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === '-h' || argument === '--help') {
       parsed.help = true;
     } else if (argument === '--with-instructions') {
       parsed.withInstructions = true;
-    } else if (argument === '--without-hooks') {
-      parsed.withHooks = false;
     } else if (argument === '--keep-mine') {
       parsed.keepMine = true;
     } else if (argument === '--replace') {

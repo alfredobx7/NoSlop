@@ -78,7 +78,7 @@ Open a terminal in your project folder and run the line for your agent. It needs
 | OpenCode | `npx github:alfredobx7/NoSlop opencode` |
 | All five | `npx github:alfredobx7/NoSlop all` |
 
-**Your own files are safe.** Before anything is written, the installer compares every file with what is already in the project. If you have your own skill, subagent, document or hook with the same name, it stops, changes nothing and lists them. You then choose: `--keep-mine` keeps yours and installs the rest, and `--replace` replaces the ones that cannot be merged, after copying the originals to `.noslop-backup/`.
+**Your own files are safe.** Before anything is written, the installer compares every file with what is already in the project. If you have your own skill, subagent or document with the same name, it stops, changes nothing and lists them. You then choose: `--keep-mine` keeps yours and installs the rest, and `--replace` replaces the ones that cannot be merged, after copying the originals to `.noslop-backup/`.
 
 Name several agents with spaces or commas, for example `npx github:alfredobx7/NoSlop claude cursor`.
 
@@ -90,10 +90,11 @@ Options:
 | `--with-instructions` | Also installs the [personal instructions](#personal-instructions-optional), which the agent then loads every session. |
 | `--keep-mine` | Keeps the files that you already have under the same name, and installs everything else. The choice is remembered for the next update. |
 | `--replace` | Replaces the ones that cannot be merged with the update, after copying your originals to `.noslop-backup/`. |
-| `--without-hooks` | Leaves out the hooks that stop code edits until pstack has been read. Only Codex gets them from the installer so far. |
 | `--help` | Shows all options. |
 
-The installer only writes inside the agent's own folder, such as `.claude/`, and to `.noslop-backup/` when you choose `--replace`. It changes nothing else in your project unless you add `--with-instructions`, except that Codex also gets `.codex/hooks.json` for the pstack gate. It refuses to install into the NoSlop repository itself.
+The installer only writes inside the agent's own folder, such as `.claude/`, and to `.noslop-backup/` when you choose `--replace`. It changes nothing else in your project unless you add `--with-instructions`. It refuses to install into the NoSlop repository itself.
+
+**No hooks are installed.** The scripts inside the skills run only when your agent uses the skill. If you want hooks, lint, tests or a sandbox, ask [`/noslop-setup`](#checks-for-your-project), which adds only what you choose. Its hooks for the agent work in Claude Code and Codex so far.
 
 ## First run
 

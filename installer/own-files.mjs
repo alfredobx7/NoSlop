@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { writeTextFile } from './files.mjs';
 import { mergeChanges, packTexts, readTexts, readUtf8 } from './merge-changes.mjs';
@@ -36,6 +36,19 @@ export class AgentFiles {
 
   pathOf(file) {
     return join(this.projectRoot, this.folder, file);
+  }
+
+  isRecorded(file) {
+    return file in this.list.files;
+  }
+
+  isChanged(file) {
+    const path = this.pathOf(file);
+    return lstatSync(path, { throwIfNoEntry: false }) !== undefined && (whyNotWritable(this.projectRoot, path) !== null || hashOf(readFileSync(path)) !== this.list.files[file]);
+  }
+
+  forget(files) {
+    files.forEach((file) => delete this.list.files[file]);
   }
 
   stateOf({ file, content }) {

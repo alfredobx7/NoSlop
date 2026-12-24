@@ -10,7 +10,7 @@ import { runInstaller } from './install.mjs';
 const REPOSITORY_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SKILL = '.claude/skills/tdd/SKILL.md';
 
-const PARTS = ['skills/tdd', 'skills/poteto-mode', 'skills/noslop-setup/SKILL.md', 'skills/noslop-setup/references', 'skills/noslop-setup/scripts', 'agents', 'docs', 'hooks', 'instructions', 'claude', 'codex', 'cursor', 'opencode'];
+const PARTS = ['skills/tdd', 'skills/poteto-mode', 'skills/noslop-setup/SKILL.md', 'skills/noslop-setup/references', 'skills/noslop-setup/scripts', 'agents', 'docs', 'instructions', 'claude', 'codex', 'cursor', 'opencode'];
 
 let noslop;
 let project;
@@ -50,13 +50,13 @@ afterEach(() => rmSync(project, { recursive: true, force: true }));
 
 describe('files of the user with the same name', () => {
   test('stop the installation before anything is written, and are all named', () => {
-    const own = [SKILL, '.claude/agents/poteto-agent.md', '.claude/docs/harness/claude-code.md', '.agents/hooks/codex.mjs', '.agents/personal-instructions.md'];
+    const own = [SKILL, '.claude/agents/poteto-agent.md', '.claude/docs/harness/claude-code.md', '.agents/personal-instructions.md'];
     own.forEach((file) => put(file, 'mine'));
     put('.claude/skills/my-own/SKILL.md', 'mine too');
     const before = everyFile();
     assert.throws(() => install('claude', 'codex', '--with-instructions'), ({ message }) => {
       assert.match(message, /Nothing was changed/);
-      for (const name of ['.claude/skills/tdd', '.claude/agents/poteto-agent.md', '.claude/docs/harness/claude-code.md', '.agents/hooks', '.agents/personal-instructions.md', '--keep-mine', '--replace']) {
+      for (const name of ['.claude/skills/tdd', '.claude/agents/poteto-agent.md', '.claude/docs/harness/claude-code.md', '.agents/personal-instructions.md', '--keep-mine', '--replace']) {
         assert.ok(message.includes(name), name);
       }
       return !message.includes('my-own');
@@ -83,13 +83,10 @@ describe('files of the user with the same name', () => {
     assert.equal(backups().length, 1);
   });
 
-  test('keep the pstack gate out completely when the hook is theirs', () => {
+  test('are no conflict in a hooks folder, because the installer has no hooks', () => {
     put('.agents/hooks/codex.mjs', 'mine');
-    install('codex', '--keep-mine');
-    install('codex', '--without-hooks');
     install('codex');
     assert.equal(read('.agents/hooks/codex.mjs'), 'mine');
-    assert.ok(!existsSync(path('.codex')) && !existsSync(path('.agents/hooks/pstack-gate.mjs')));
   });
 
   test('cannot be both kept and replaced', () => {
@@ -168,16 +165,6 @@ describe('a place where NoSlop cannot write', () => {
       assert.throws(() => install('claude', '--replace'), /noslop-setup \(leads out of the project\)/);
       assert.equal(readFileSync(join(elsewhere, 'checks.md'), 'utf8'), 'shared');
       assert.equal(read('.claude/skills/noslop-setup/scripts/merge.mjs'), 'mine');
-    });
-  });
-
-  test('is not used for the settings that NoSlop adds lines to', () => {
-    withElsewhere((elsewhere, link) => {
-      link('.codex');
-      writeFileSync(join(elsewhere, 'hooks.json'), '{"hooks":{}}');
-      assert.match(install('codex'), /could not use \.codex\/hooks\.json/);
-      assert.equal(readFileSync(join(elsewhere, 'hooks.json'), 'utf8'), '{"hooks":{}}');
-      assert.ok(!existsSync(path('.agents/hooks')));
     });
   });
 

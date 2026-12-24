@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 import { HELP_TEXT, parseArguments } from './arguments.mjs';
-import { addHooks, canAddHooks, GATE } from './agent-hooks.mjs';
 import { appendLineIfMissing } from './files.mjs';
 import { registerInstructionsInConfig } from './opencode.mjs';
+import { removeOldGate } from './old-gate.mjs';
 import { AgentFiles, backUpOwnFiles, stopAtConflicts } from './own-files.mjs';
 import { NOT_WRITABLE, whyNotWritable } from '../skills/noslop-setup/templates/shared/checks/places.mjs';
 import { plannedFiles } from './planned-files.mjs';
@@ -30,21 +30,19 @@ function registerInstructions(target, projectRoot) {
   return notes;
 }
 
-function planAgent({ repositoryRoot, projectRoot, agentName, withInstructions, withHooks }) {
+function planAgent({ repositoryRoot, projectRoot, agentName, withInstructions }) {
   const target = loadTarget(repositoryRoot, agentName);
-  const wantsGate = withHooks && Boolean(target.hooks);
-  const withGate = wantsGate && canAddHooks(projectRoot, target);
-  const agentFiles = new AgentFiles(projectRoot, target.folder, plannedFiles({ repositoryRoot, target, withInstructions, withGate }));
-  return { target, withGate, gateProblem: wantsGate && !withGate, agentFiles };
+  const agentFiles = new AgentFiles(projectRoot, target.folder, plannedFiles({ repositoryRoot, target, withInstructions }));
+  return { target, agentFiles };
 }
 
-function installAgent({ target, withGate, gateProblem, agentFiles }, { repositoryRoot, projectRoot, withInstructions, replace }) {
+function installAgent({ target, agentFiles }, { projectRoot, withInstructions, replace }) {
+  const gateNotes = removeOldGate(projectRoot, agentFiles);
   const { kept, merged } = agentFiles.write(replace);
   const inAgentFolder = (names) => names.map((name) => `${target.folder}/${name}`).join(', ');
   const notes = [
     ...(withInstructions && !kept.includes(target.instructionsPath) ? registerInstructions(target, projectRoot) : []),
-    ...(withGate && !kept.includes(GATE) ? [addHooks({ repositoryRoot, target, projectRoot })] : []),
-    ...(gateProblem ? [`could not use ${target.hooks.config} (unreadable, or not a plain file in the project), so the pstack gate was not added`] : []),
+    ...gateNotes,
     ...(merged.length > 0 ? [`merged with your changes: ${inAgentFolder(merged)}`] : []),
     ...(kept.length > 0 ? [`kept yours: ${inAgentFolder(kept)}`] : []),
   ];

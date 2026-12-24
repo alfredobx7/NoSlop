@@ -2,10 +2,5 @@
   "displayName": "Codex",
   "folder": ".agents",
   "instructionsPath": "personal-instructions.md",
-  "agentsMdLine": "Always read and follow .agents/personal-instructions.md before any coding task.",
-  "hooks": {
-    "gate": "codex.mjs",
-    "config": ".codex/hooks.json",
-    "template": "codex-hooks.json"
-  }
+  "agentsMdLine": "Always read and follow .agents/personal-instructions.md before any coding task."
 }

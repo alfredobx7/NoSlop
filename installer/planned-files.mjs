@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { gateFiles } from './agent-hooks.mjs';
 import { readOpenCodeSubagents } from './opencode.mjs';
 
 const SKILL_FOLDER = /^skills\/[^/]+(?=\/)/;
@@ -23,13 +22,12 @@ function instructionFile(repositoryRoot, target) {
   return { file: target.instructionsPath, text: (target.instructionsHeader ?? '') + text };
 }
 
-export function plannedFiles({ repositoryRoot, target, withInstructions, withGate }) {
+export function plannedFiles({ repositoryRoot, target, withInstructions }) {
   const files = [
     ...filesIn(repositoryRoot, 'skills').map((planned) => ({ ...planned, unit: SKILL_FOLDER.exec(planned.file)?.[0] })),
     ...subagentFiles(repositoryRoot, target),
     ...filesIn(repositoryRoot, 'docs'),
     ...(withInstructions ? [instructionFile(repositoryRoot, target)] : []),
-    ...(withGate ? gateFiles(repositoryRoot) : []),
   ];
   return files.map((planned) => ({ ...planned, unit: planned.unit ?? planned.file, content: planned.source ? readFileSync(planned.source) : Buffer.from(planned.text) }));
 }
