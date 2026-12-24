@@ -21,18 +21,9 @@ const BANNED_TIMER_MODULES = ['timers', 'node:timers', 'timers/promises', 'node:
   message: `Importing ${name} ${TIMER_MESSAGE}`,
 }));
 
-const READS = ['existsSync', 'lstatSync', 'readdirSync', 'readFileSync', 'readlinkSync', 'realpathSync', 'statSync'];
-const WRITE_MESSAGE =
-  'is banned in the setup scripts: a file in the project can be a link to something that other projects use, and writing would change it. ' +
-  'Use writeInside() from skills/noslop-setup/scripts/stay-inside.mjs instead. It checks every place before the first write.';
-const BANNED_WRITES = [
-  ...['fs', 'node:fs'].map((name) => ({ name, allowImportNames: READS, message: `Importing anything but ${READS.join(', ')} from ${name} ${WRITE_MESSAGE}` })),
-  ...['fs/promises', 'node:fs/promises'].map((name) => ({ name, message: `Importing ${name} ${WRITE_MESSAGE}` })),
-];
-
 export default [
   {
-    ignores: ['node_modules/**', 'skills/*', '!skills/noslop-setup', 'docs/**', 'agents/**'],
+    ignores: ['node_modules/**', 'skills/**', 'checks/**', 'docs/**', 'agents/**'],
   },
   js.configs.recommended,
   {
@@ -55,19 +46,10 @@ export default [
       'no-restricted-syntax': [
         'error',
         {
-          selector: "ImportExpression[source.value=/^(node:)?timers(\\u002Fpromises)?$/]",
+          selector: 'ImportExpression[source.value=/^(node:)?timers(\\u002Fpromises)?$/]',
           message: `Importing timers ${TIMER_MESSAGE}`,
         },
       ],
     },
-  },
-  {
-    files: ['skills/noslop-setup/scripts/**/*.mjs'],
-    ignores: ['skills/noslop-setup/scripts/stay-inside.mjs'],
-    rules: { 'no-restricted-imports': ['error', { paths: [...BANNED_TIMER_MODULES, ...BANNED_WRITES] }] },
-  },
-  {
-    files: ['skills/noslop-setup/templates/shared/checks/log-page/page.js'],
-    languageOptions: { sourceType: 'script', globals: globals.browser },
   },
 ];

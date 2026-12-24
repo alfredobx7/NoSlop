@@ -1,11 +1,14 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
 const MOST_TIME_TO_STOP = 5000;
 const FROM_A_GIT_HOOK = /^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES)$/;
 const HIDDEN_GIT_SETTINGS = /^GIT_(CONFIG_(COUNT|PARAMETERS|KEY_\d+|VALUE_\d+)|EXTERNAL_DIFF|DIFF_OPTS|ATTR_SOURCE)$/;
 const MAKES_NODE_TESTS_LOOK_GREEN = /^NODE_TEST_CONTEXT$/;
+const STOPPED_READING = ['EPIPE', 'EOF', 'ECONNRESET', 'ERR_STREAM_PREMATURE_CLOSE'];
 const NOT_PASSED_ON = [FROM_A_GIT_HOOK, HIDDEN_GIT_SETTINGS, MAKES_NODE_TESTS_LOOK_GREEN];
 
 export function cleanEnvironment() {
@@ -31,7 +34,11 @@ function killGroup(id) {
 
 function stopWithChildren(child) {
   if (process.platform === 'win32') {
-    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, timeout: MOST_TIME_TO_STOP, stdio: 'ignore' });
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+      windowsHide: true,
+      timeout: MOST_TIME_TO_STOP,
+      stdio: 'ignore',
+    });
   } else {
     killGroup(child.pid);
   }
@@ -51,10 +58,28 @@ function stopWhenTooSlow(child, mostSeconds, finish) {
   child.on('error', () => limit.removeEventListener('abort', stop));
 }
 
-export function run(command, args, { folder, shell = false, mostSeconds = 0, variables = {} }) {
+function sendInput(child, input) {
+  const problem = { error: null };
+  if (input) {
+    pipeline(Readable.from(input), child.stdin).catch((error) => {
+      problem.error = STOPPED_READING.includes(error.code) ? null : error;
+    });
+  }
+  return problem;
+}
+
+export function run(command, args, { folder, shell = false, mostSeconds = 0, variables = {}, input = null }) {
   const started = Date.now();
   return new Promise((resolve) => {
-    const child = spawn(command, args, { cwd: folder, env: { ...environmentFor(folder), ...variables }, shell, windowsHide: true, detached: mostSeconds > 0 && process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command, args, {
+      cwd: folder,
+      env: { ...environmentFor(folder), ...variables },
+      shell,
+      windowsHide: true,
+      detached: mostSeconds > 0 && process.platform !== 'win32',
+      stdio: [input ? 'pipe' : 'ignore', 'pipe', 'pipe'],
+    });
+    const sent = sendInput(child, input);
     const stdout = [];
     const stderr = [];
     const finish = (exitCode, startError = null, isTooSlow = false) => {
@@ -71,7 +96,7 @@ export function run(command, args, { folder, shell = false, mostSeconds = 0, var
     child.stdout.on('data', (chunk) => stdout.push(chunk));
     child.stderr.on('data', (chunk) => stderr.push(chunk));
     child.on('error', (error) => finish(null, error));
-    child.on('close', (exitCode) => finish(exitCode));
+    child.on('close', (exitCode) => finish(exitCode, sent.error));
     if (mostSeconds > 0) {
       stopWhenTooSlow(child, mostSeconds, finish);
     }

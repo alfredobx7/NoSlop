@@ -1,8 +1,44 @@
 {
   "base": "origin/main",
-  "tools": ["gitleaks"],
-  "ownChecks": [{ "name": "ESLint", "command": "pnpm lint" }],
-  "tests": { "all": "pnpm test", "file": ["node", "--test"], "atOnce": 4 },
-  "alsoCopy": [".tools"],
-  "screenshots": true
+  "tools": [
+    "ast-grep",
+    "biome-format",
+    "gitleaks"
+  ],
+  "ownChecks": [
+    {
+      "name": "ESLint",
+      "command": "pnpm lint"
+    }
+  ],
+  "tests": {
+    "all": "pnpm test",
+    "file": [
+      "node",
+      "--test"
+    ],
+    "atOnce": 4
+  },
+  "mostMinutes": 60,
+  "alsoCopy": [],
+  "screenshots": true,
+  "hooks": [
+    "protect-main",
+    "check-commit",
+    "check-push",
+    "ai-names",
+    "review",
+    "dashboard",
+    "pstack",
+    "tests-first",
+    "no-bypass",
+    "pull-requests",
+    "finish-green"
+  ],
+  "sandbox": {
+    "image": "docker.io/library/node:22-slim",
+    "setup": "apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl python3 python3-pip python3-venv procps && curl -fsSL -o /tmp/gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz && echo \"551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz\" | sha256sum --check && tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks && ln -s /usr/bin/python3 /usr/local/bin/python && corepack enable",
+    "install": "pnpm install --frozen-lockfile && python3 -m pip install --quiet --target .tools/ruff ruff==0.17.8",
+    "program": "docker"
+  }
 }

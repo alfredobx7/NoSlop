@@ -115,7 +115,9 @@ The skills tell an agent how to work. The checks make sure that it did. Set them
 /noslop-setup
 ```
 
-It is a guide, not a fixed package. In a new project it goes through the idea first, and then the development environment one area at a time: lint, formatting, types, tests, a rule against comments, leaked secrets, git hooks and checks on GitHub. It recommends a tool for each, and you choose that one, another one or none.
+It is a guide, not a fixed package. In a new project it goes through the idea first, and then the development environment one area at a time: lint, formatting, types, tests, a rule against comments, leaked secrets, git hooks, a sandbox for the tests and checks on GitHub. It recommends a tool for each, and you choose that one, another one or none.
+
+The skill comes from [NoSlop-setup](https://github.com/alfredobx7/NoSlop-setup), which can also be installed alone.
 
 In a project that already has code it first shows everything you have today and whether it works. Then it suggests only what is missing. If you use ESLint, you keep ESLint.
 
@@ -125,13 +127,13 @@ Old lint and type errors stop nothing, but the build and all tests must pass. Th
 
 | When | What happens |
 |---|---|
-| Every commit | The commit check: lint, types and secrets. Nothing is committed to `main`, and no AI tool is named as author. |
+| Every commit | The commit check: lint, types and secrets. Nothing is committed to `main`, and no AI tool is named in the commit. |
 | Before a push | The push check: `node checks/check.mjs` runs the same, the build and all tests on a clean copy of the commit. New tests also run on the old code, where they must fail. |
 | At the push | Git stops it if that exact commit is not green, or if it goes to `main`. |
 | Pull request | `node checks/pr.mjs` checks the description, pushes the branch to GitHub and fills in the test results. Only you merge. |
 | On GitHub, if you say yes | Every pull request may change at most 400 lines of code, and lint and tests run again on GitHub's computers. Tests, documentation, lint and lock files do not count. |
 
-**The dashboard** shows every branch with its title, time and result. Choose one to see which lint, type and secret checks ran, every file in the change, and what each test contains. It starts by itself with every new session in Claude Code and Codex and opens in your browser, unless it is already running. Set `"openLog": false` in `checks/settings.json` to never open pages. `node checks/dashboard.mjs --address` says where it is. `/noslop-setup` always sets this up. Start it yourself with:
+**The dashboard** shows every branch with its title, time and result. Choose one to see which lint, type and secret checks ran, every file in the change, and what each test contains. It starts by itself with every new session in Claude Code and Codex and opens in your browser, unless it is already running. Set `"openLog": false` in `checks/settings.json` to never open pages. `node checks/dashboard.mjs --address` says where it is. `/noslop-setup` asks if you want this. Start it yourself with:
 
 ```bash
 node checks/dashboard.mjs
@@ -145,10 +147,10 @@ It runs only on your computer and uses no AI. The first project gets http://loca
 
 **What works where:**
 
-| | Claude Code | Codex, Cursor, Grok, OpenCode |
-|---|---|---|
-| Checks, log page, git hooks, pull request command | Yes | Yes, they do not depend on the agent |
-| Edits with the edit tools wait until pstack is read (not text files or shell commands) | Yes, tested | No, there it is only a written rule |
+| | Claude Code | Codex | Cursor, Grok, OpenCode |
+|---|---|---|---|
+| Checks, log page, git hooks, pull request command | Yes | Yes | Yes, they do not depend on the agent |
+| Edits with the edit tools wait until pstack is read (not text files or shell commands) | Yes, tested | Yes, after you trust the hooks with `/hooks` | No, there it is only a written rule |
 
 Good to know:
 
@@ -304,7 +306,8 @@ NoSlop/
 ├── instructions/    The optional personal instructions.
 ├── installer/       The installer that npx runs, with its tests.
 ├── lint/            The project's own lint rules, with their tests.
-├── checks/          Tests of the checks and the setup in skills/noslop-setup, and the settings for NoSlop's own check.
+├── checks/          The checks that NoSlop runs on itself, copied from skills/noslop-setup.
+├── tests/           Tests of the setup and the checks in skills/noslop-setup.
 ├── claude/          Claude Code target and notes.
 ├── codex/           Codex target and notes.
 ├── cursor/          Cursor target and notes.

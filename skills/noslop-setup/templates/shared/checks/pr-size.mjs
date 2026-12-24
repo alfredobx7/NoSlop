@@ -19,7 +19,10 @@ const linesIn = (text) => (text ?? '').replace(/\n$/, '').split('\n').length;
 
 function changedLines(repository, base) {
   const withoutAttributes = { GIT_ATTR_SOURCE: repository.git('hash-object', '-t', 'tree', '--stdin') };
-  const parts = repository.rawGit(withoutAttributes, 'diff', '--numstat', '--find-renames', '--no-ext-diff', '-z', base, 'HEAD').split('\0').slice(0, -1);
+  const parts = repository
+    .rawGit(withoutAttributes, 'diff', '--numstat', '--find-renames', '--no-ext-diff', '-z', base, 'HEAD')
+    .split('\0')
+    .slice(0, -1);
   const files = [];
   while (parts.length > 0) {
     const { added, removed, name } = CHANGE.exec(parts.shift()).groups;
@@ -37,12 +40,17 @@ const nameOf = (file) => file.replace(/\p{Cc}/gu, '?');
 
 function listOf(files) {
   const largest = [...files].sort((a, b) => b.lines - a.lines).slice(0, MOST_SHOWN);
-  return ['The largest changes:', ...largest.map(({ file, lines }) => `${String(lines).padStart(7)}  ${nameOf(file)}`)].join('\n');
+  return [
+    'The largest changes:',
+    ...largest.map(({ file, lines }) => `${String(lines).padStart(7)}  ${nameOf(file)}`),
+  ].join('\n');
 }
 
 function checkSize(wanted) {
   const repository = new Repository(process.cwd());
-  const { base } = repository.findBase(wanted ?? readSettings(repository.read('HEAD', SETTINGS_FILE)).base, 'HEAD', { includeUncommitted: false });
+  const { base } = repository.findBase(wanted ?? readSettings(repository.read('HEAD', SETTINGS_FILE)).base, 'HEAD', {
+    includeUncommitted: false,
+  });
   if (!base) {
     console.log('This is the first commit, so there is nothing to compare with.');
     return 0;
@@ -51,14 +59,21 @@ function checkSize(wanted) {
   const wholeFile = (file) => linesIn(repository.read('HEAD', file));
   const files = changedLines(repository, base)
     .filter(({ file }) => settings.countsAsCode(file))
-    .map(({ from, file, lines }) => ({ file, lines: lines === null || !settings.countsAsCode(from) ? wholeFile(file) : lines }))
+    .map(({ from, file, lines }) => ({
+      file,
+      lines: lines === null || !settings.countsAsCode(from) ? wholeFile(file) : lines,
+    }))
     .filter(({ lines }) => lines > 0);
   const count = files.reduce((total, { lines }) => total + lines, 0);
   if (count <= settings.mostCodeLines) {
-    console.log(`This pull request changes ${plural(count, 'line')} of code. At most ${settings.mostCodeLines} are allowed.`);
+    console.log(
+      `This pull request changes ${plural(count, 'line')} of code. At most ${settings.mostCodeLines} are allowed.`,
+    );
     return 0;
   }
-  console.log(`${process.env.GITHUB_ACTIONS ? '::error title=Too many lines of code::' : ''}${tooLarge(count, settings.mostCodeLines)}\n\n${listOf(files)}`);
+  console.log(
+    `${process.env.GITHUB_ACTIONS ? '::error title=Too many lines of code::' : ''}${tooLarge(count, settings.mostCodeLines)}\n\n${listOf(files)}`,
+  );
   return 1;
 }
 
@@ -70,6 +85,10 @@ try {
     process.exitCode = checkSize(values.base);
   }
 } catch (error) {
-  console.error(error instanceof SettingsError || error.code?.startsWith('ERR_PARSE_ARGS') ? error.message : `The size could not be checked: ${error.stack}`);
+  console.error(
+    error instanceof SettingsError || error.code?.startsWith('ERR_PARSE_ARGS')
+      ? error.message
+      : `The size could not be checked: ${error.stack}`,
+  );
   process.exitCode = 2;
 }

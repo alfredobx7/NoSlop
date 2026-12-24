@@ -5,7 +5,15 @@ import { cleanEnvironment } from './process.mjs';
 import { SettingsError } from './settings.mjs';
 
 const MAX_OUTPUT = 256 * 1024 * 1024;
-const EVERY_LINE_OF_EVERY_COMMIT = ['--text', '--no-color', '--no-textconv', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '--diff-merges=first-parent'];
+const EVERY_LINE_OF_EVERY_COMMIT = [
+  '--text',
+  '--no-color',
+  '--no-textconv',
+  '--no-ext-diff',
+  '--src-prefix=a/',
+  '--dst-prefix=b/',
+  '--diff-merges=first-parent',
+];
 
 const lines = (text) => text.split('\0').filter(Boolean);
 
@@ -26,15 +34,35 @@ export class Repository {
   }
 
   rawGit(variables, ...args) {
-    return execFileSync('git', args, { windowsHide: true, cwd: this.folder, encoding: 'utf8', env: { ...cleanEnvironment(), ...variables }, maxBuffer: MAX_OUTPUT, stdio: ['ignore', 'pipe', 'pipe'] });
+    return execFileSync('git', args, {
+      windowsHide: true,
+      cwd: this.folder,
+      encoding: 'utf8',
+      env: { ...cleanEnvironment(), ...variables },
+      maxBuffer: MAX_OUTPUT,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
   }
 
   gitWithInput(input, ...args) {
-    return execFileSync('git', args, { windowsHide: true, cwd: this.folder, encoding: 'utf8', env: cleanEnvironment(), input, stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+    return execFileSync('git', args, {
+      windowsHide: true,
+      cwd: this.folder,
+      encoding: 'utf8',
+      env: cleanEnvironment(),
+      input,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    }).trim();
   }
 
   push(...args) {
-    execFileSync('git', ['push', ...args], { windowsHide: true, cwd: this.folder, encoding: 'utf8', env: { ...cleanEnvironment(), GIT_TERMINAL_PROMPT: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    execFileSync('git', ['push', ...args], {
+      windowsHide: true,
+      cwd: this.folder,
+      encoding: 'utf8',
+      env: { ...cleanEnvironment(), GIT_TERMINAL_PROMPT: '0' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
   }
 
   tryGit(...args) {
@@ -83,7 +111,9 @@ export class Repository {
   }
 
   branchNamed(name) {
-    return [`refs/remotes/${name}`, `refs/heads/${name}`, `refs/heads/${name.replace(/^origin\//, '')}`].find((branch) => this.tryGit('show-ref', '--verify', '--quiet', branch) !== null);
+    return [`refs/remotes/${name}`, `refs/heads/${name}`, `refs/heads/${name.replace(/^origin\//, '')}`].find(
+      (branch) => this.tryGit('show-ref', '--verify', '--quiet', branch) !== null,
+    );
   }
 
   findBase(wanted, revision, { includeUncommitted }) {
@@ -92,18 +122,25 @@ export class Repository {
     const known = this.branchNamed(wanted);
     if (!known) {
       if (parent) {
-        throw new SettingsError(`There is no branch named ${wanted} to compare with. Run git fetch, or correct "base" in checks/settings.json.`);
+        throw new SettingsError(
+          `There is no branch named ${wanted} to compare with. Run git fetch, or correct "base" in checks/settings.json.`,
+        );
       }
       return { base: null, note: null };
     }
     const shared = this.tryGit('merge-base', known, commit);
     if (!shared) {
-      throw new SettingsError(`This branch shares no history with ${wanted}. If the clone is shallow, run git fetch --unshallow.`);
+      throw new SettingsError(
+        `This branch shares no history with ${wanted}. If the clone is shallow, run git fetch --unshallow.`,
+      );
     }
     if (shared !== commit || includeUncommitted) {
       return { base: shared, note: null };
     }
-    return { base: parent, note: `The commit is already on ${wanted}, so it was compared only with the commit before it.` };
+    return {
+      base: parent,
+      note: `The commit is already on ${wanted}, so it was compared only with the commit before it.`,
+    };
   }
 
   historyRange(base, revision) {
@@ -114,12 +151,19 @@ export class Repository {
 
   changesSince(base, { includeUncommitted }) {
     const start = base ?? this.git('hash-object', '-t', 'tree', '--stdin');
-    const parts = lines(this.git('diff', '--name-status', '--find-renames', '-z', start, ...(includeUncommitted ? [] : ['HEAD'])));
+    const parts = lines(
+      this.git('diff', '--name-status', '--find-renames', '-z', start, ...(includeUncommitted ? [] : ['HEAD'])),
+    );
     const changes = [];
     while (parts.length > 0) {
       const [status, ...similarity] = parts.shift();
       const from = parts.shift();
-      changes.push({ status, from, file: status === 'R' || status === 'C' ? parts.shift() : from, onlyMoved: status === 'R' && similarity.join('') === '100' });
+      changes.push({
+        status,
+        from,
+        file: status === 'R' || status === 'C' ? parts.shift() : from,
+        onlyMoved: status === 'R' && similarity.join('') === '100',
+      });
     }
     const untracked = includeUncommitted ? lines(this.git('ls-files', '--others', '--exclude-standard', '-z')) : [];
     return [...changes, ...untracked.map((file) => ({ status: 'A', from: file, file, onlyMoved: false }))];

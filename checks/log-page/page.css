@@ -1,0 +1,38 @@
+.page {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr) 288px;
+  min-height: 100vh;
+}
+.empty a {
+  text-decoration: underline;
+}
+.content {
+  padding: 28px 24px 80px;
+}
+h1 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.empty p {
+  margin: 12px 0;
+  max-width: 640px;
+}
+
+@media (max-width: 1180px) {
+  .page {
+    grid-template-columns: 252px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    display: block;
+  }
+  .content {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

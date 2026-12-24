@@ -1,0 +1,9 @@
+onlyBuiltDependencies:
+  - "@ast-grep/cli"
+allowBuilds:
+  "@ast-grep/cli": true
+ignoredOptionalDependencies:
+  - "@ast-grep/cli-linux-arm64-musl"
+  - "@ast-grep/cli-linux-x64-musl"
+  - "@biomejs/cli-linux-arm64-musl"
+  - "@biomejs/cli-linux-x64-musl"

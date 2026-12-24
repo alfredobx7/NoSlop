@@ -7,8 +7,8 @@ import { Stop } from './stop.mjs';
 
 const HAS_INPUT = ['pre-push', 'post-rewrite'];
 const HOOKS = {
-  'pre-commit': beforeCommit,
-  'pre-merge-commit': beforeCommit,
+  'pre-commit': (repository) => beforeCommit(repository),
+  'pre-merge-commit': (repository) => beforeCommit(repository, { isMerge: true }),
   'commit-msg': (repository, [file]) => checkMessage(repository, file),
   'pre-push': (repository, _args, input) => beforePush(repository, input),
 };
@@ -21,6 +21,8 @@ try {
   runOwnHook(repository, name, args, input);
   await HOOKS[name]?.(repository, args, input);
 } catch (error) {
-  console.error(error instanceof Stop ? error.message : `The ${name} hook could not run, so git is stopped. ${error.message}`);
+  console.error(
+    error instanceof Stop ? error.message : `The ${name} hook could not run, so git is stopped. ${error.message}`,
+  );
   process.exitCode = 1;
 }

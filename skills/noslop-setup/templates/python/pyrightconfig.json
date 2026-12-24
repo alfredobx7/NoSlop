@@ -2,14 +2,5 @@
   "typeCheckingMode": "standard",
   "enableTypeIgnoreComments": false,
   "reportPossiblyUnbound": "error",
-  "exclude": [
-    "**/.*",
-    "**/__pycache__",
-    "**/node_modules",
-    "**/dist",
-    "**/build",
-    "**/out",
-    "**/coverage",
-    "**/venv"
-  ]
+  "exclude": ["**/.*", "**/__pycache__", "**/node_modules", "**/dist", "**/build", "**/out", "**/coverage", "**/venv"]
 }

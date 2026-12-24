@@ -41,7 +41,9 @@ const MAY_BE_THE_SAME_FILE = ['AGENTS.md', 'CLAUDE.md'];
 
 function hasNameElsewhere(projectRoot, path) {
   const { nlink, ino, dev } = statSync(path, { bigint: true });
-  const names = MAY_BE_THE_SAME_FILE.map((name) => lstatSync(join(projectRoot, name), { bigint: true, throwIfNoEntry: false })).filter((twin) => twin?.ino === ino && twin.dev === dev);
+  const names = MAY_BE_THE_SAME_FILE.map((name) =>
+    lstatSync(join(projectRoot, name), { bigint: true, throwIfNoEntry: false }),
+  ).filter((twin) => twin?.ino === ino && twin.dev === dev);
   return nlink > Math.max(names.length, 1);
 }
 

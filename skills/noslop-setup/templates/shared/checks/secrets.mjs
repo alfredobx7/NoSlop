@@ -18,17 +18,29 @@ export function secretsInHistory(repository, base, revision) {
   const hiddenList = !sameText(inFolder(repository.folder, IGNORED), repository.read(revision, IGNORED))
     ? `${IGNORED} in the folder is not the same as in the commit, so it could hide a secret. Commit it or remove it.`
     : null;
-  const problem = settings === null ? `${SECRET_SETTINGS} is not in the commit, so no secrets can be found. Add it again.` : hiddenList;
+  const problem =
+    settings === null
+      ? `${SECRET_SETTINGS} is not in the commit, so no secrets can be found. Add it again.`
+      : hiddenList;
   return withFolder((folder) => {
     writeWhole(join(folder, SECRET_SETTINGS), settings ?? '');
-    return runTool(SECRETS, repository.folder, { scope: ['git', `--log-opts=${options}`, '.'], settings: join(folder, SECRET_SETTINGS), mustScan: hasChanges, problem });
+    return runTool(SECRETS, repository.folder, {
+      scope: ['git', `--log-opts=${options}`, '.'],
+      settings: join(folder, SECRET_SETTINGS),
+      mustScan: hasChanges,
+      problem,
+    });
   });
 }
 
-export const secretsInFiles = (repository, changes) => withFolder((folder) => {
-  copyFiles(repository.folder, folder, [SECRET_SETTINGS, ...changes.filter(({ status }) => status !== 'D').map(({ file }) => file)]);
-  return runTool(SECRETS, folder, { settings: SECRET_SETTINGS });
-});
+export const secretsInFiles = (repository, changes) =>
+  withFolder((folder) => {
+    copyFiles(repository.folder, folder, [
+      SECRET_SETTINGS,
+      ...changes.filter(({ status }) => status !== 'D').map(({ file }) => file),
+    ]);
+    return runTool(SECRETS, folder, { settings: SECRET_SETTINGS });
+  });
 
 export function withoutOldSecrets(repository, base, changes, result) {
   const linesNow = (file) => inFolder(repository.folder, file)?.split(/\r?\n/) ?? [];
@@ -50,5 +62,13 @@ export function hideSecrets(repository, folder, findings) {
     return text ? [text, JSON.stringify(text).slice(1, -1)] : [];
   });
   const clean = (text) => secretLines.reduce((result, secret) => result.replaceAll(secret, HIDDEN), text);
-  return (check) => ({ ...check, output: clean(check.output), findings: check.findings.map((finding) => ({ ...finding, message: clean(finding.message), code: clean(finding.code) })) });
+  return (check) => ({
+    ...check,
+    output: clean(check.output),
+    findings: check.findings.map((finding) => ({
+      ...finding,
+      message: clean(finding.message),
+      code: clean(finding.code),
+    })),
+  });
 }

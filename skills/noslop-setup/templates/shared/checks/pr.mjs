@@ -12,11 +12,21 @@ The title and text come from the first commit on the branch, and stay the same u
   --text <file>            Use this text instead. The title is on the first line.
   --base <branch>          The branch to merge into, when this branch builds on another one.
   --screenshot <row>       "<what to look at> | <before.png or new> | <after.png>". Can be given several times.
+  --video <row>            "<what to look at> | <file.mp4, .webm, .mov or .gif>". Can be given several times.
   --no-screenshot <why>    Why there are no images of a visible change.
   --help                   Show this help.`;
 
 async function main() {
-  const { values } = parseArgs({ options: { text: { type: 'string' }, base: { type: 'string' }, screenshot: { type: 'string', multiple: true }, 'no-screenshot': { type: 'string' }, help: { type: 'boolean', short: 'h' } } });
+  const { values } = parseArgs({
+    options: {
+      text: { type: 'string' },
+      base: { type: 'string' },
+      screenshot: { type: 'string', multiple: true },
+      video: { type: 'string', multiple: true },
+      'no-screenshot': { type: 'string' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  });
   if (values.help) {
     console.log(HELP);
     return;
@@ -26,7 +36,9 @@ async function main() {
     console.log(`The pull request is ready: ${url}\nOnly the user merges it.`);
     return;
   }
-  console.log(`The branch is pushed. Give the user this link, where the title${hasBody ? ' and text are' : ' is'} filled in:\n\n${link}\n`);
+  console.log(
+    `The branch is pushed. Give the user this link, where the title${hasBody ? ' and text are' : ' is'} filled in:\n\n${link}\n`,
+  );
   if (!hasBody) {
     console.log(`The text is too long for a link. The user pastes it from ${bodyFile}.`);
   }
@@ -35,6 +47,10 @@ async function main() {
 try {
   await main();
 } catch (error) {
-  console.error(error instanceof SettingsError || error instanceof Stop || error.code?.startsWith('ERR_PARSE_ARGS') ? error.message : `The pull request could not be opened: ${error.stderr || error.message}`);
+  console.error(
+    error instanceof SettingsError || error instanceof Stop || error.code?.startsWith('ERR_PARSE_ARGS')
+      ? error.message
+      : `The pull request could not be opened: ${error.stderr || error.message}`,
+  );
   process.exitCode = 1;
 }

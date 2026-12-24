@@ -15,11 +15,17 @@ function buildsOnIn(repository, base) {
 
 export function localBranches(repository, base = null) {
   const buildsOn = buildsOnIn(repository, base);
-  const format = ['%(refname:lstrip=2)', '%(objectname)', '%(committerdate:iso-strict)', '%(contents:subject)'].join(FIELD);
-  return repository.git('for-each-ref', '--sort=-committerdate', `--format=${format}`, 'refs/heads').split('\n').filter(Boolean).map((line) => {
-    const [name, commit, date, title] = line.split(FIELD);
-    return { name, commit, date, title, buildsOn: buildsOn.get(name) ?? null };
-  });
+  const format = ['%(refname:lstrip=2)', '%(objectname)', '%(committerdate:iso-strict)', '%(contents:subject)'].join(
+    FIELD,
+  );
+  return repository
+    .git('for-each-ref', '--sort=-committerdate', `--format=${format}`, 'refs/heads')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const [name, commit, date, title] = line.split(FIELD);
+      return { name, commit, date, title, buildsOn: buildsOn.get(name) ?? null };
+    });
 }
 
 function stateOf(name, latest, local, now) {
@@ -52,7 +58,15 @@ export function listBranches(runs, local) {
     const own = runs.filter(({ branch }) => branch === name).sort((a, b) => b.started.localeCompare(a.started));
     const now = local?.find((branch) => branch.name === name);
     const latest = latestOf(own);
-    return { name, runs: own, latest, title: latest?.title ?? now?.title ?? name, time: own[0]?.started ?? now?.date, state: stateOf(name, latest, local, now), buildsOn: now?.buildsOn ?? null };
+    return {
+      name,
+      runs: own,
+      latest,
+      title: latest?.title ?? now?.title ?? name,
+      time: own[0]?.started ?? now?.date,
+      state: stateOf(name, latest, local, now),
+      buildsOn: now?.buildsOn ?? null,
+    };
   });
   return branches.sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
 }
