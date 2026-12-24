@@ -14,26 +14,26 @@ async function ruleIdsFor(code, filePath = 'installer/probe.mjs') {
 test('bans timers however they are reached', async () => {
   assert.ok((await ruleIdsFor('setTimeout(() => {}, 1);\n')).includes('no-restricted-globals'));
   assert.ok((await ruleIdsFor('globalThis.setInterval(() => {}, 1);\n')).includes('no-restricted-properties'));
-  assert.ok((await ruleIdsFor("import { setTimeout as wait } from 'node:timers/promises';\nawait wait(1);\n")).includes('no-restricted-imports'));
+  assert.ok(
+    (await ruleIdsFor("import { setTimeout as wait } from 'node:timers/promises';\nawait wait(1);\n")).includes(
+      'no-restricted-imports',
+    ),
+  );
   assert.ok((await ruleIdsFor("await import('node:timers/promises');\n")).includes('no-restricted-syntax'));
-});
-
-test('lets the setup write files only through the helper that checks the place', async () => {
-  const setup = 'skills/noslop-setup/scripts/probe.mjs';
-  for (const module of ['node:fs', 'fs']) {
-    assert.ok((await ruleIdsFor(`import { writeFileSync } from '${module}';\nwriteFileSync('a', 'b');\n`, setup)).includes('no-restricted-imports'), module);
-  }
-  for (const name of ['writeFile', 'appendFile', 'rm', 'writeSync']) {
-    assert.ok((await ruleIdsFor(`import { ${name} } from 'node:fs';\n${name}();\n`, setup)).includes('no-restricted-imports'), name);
-  }
-  assert.ok((await ruleIdsFor("import fs from 'node:fs';\nfs.rmSync('a');\n", setup)).includes('no-restricted-imports'));
-  assert.ok((await ruleIdsFor("import { rm } from 'node:fs/promises';\nawait rm('a');\n", setup)).includes('no-restricted-imports'));
-  assert.ok((await ruleIdsFor("import { setTimeout as wait } from 'node:timers/promises';\nawait wait(1);\n", setup)).includes('no-restricted-imports'));
-  assert.deepEqual(await ruleIdsFor("import { readFileSync } from 'node:fs';\nreadFileSync('a');\n", setup), []);
 });
 
 test('ignores lint suppressions instead of obeying them', async () => {
   const ruleIds = await ruleIdsFor('/* eslint-disable */\nsetTimeout(() => {}, 1);\n');
   assert.ok(ruleIds.includes('no-restricted-globals'));
   assert.ok(ruleIds.includes('house/no-comments'));
+});
+
+test('skips the copies in skills and checks, and nothing of our own', async () => {
+  const isSkipped = (file) => eslint.isPathIgnored(file);
+  for (const copy of ['skills/noslop-setup/scripts/probe.mjs', 'skills/tdd/probe.mjs', 'checks/check.mjs']) {
+    assert.ok(await isSkipped(copy), copy);
+  }
+  for (const own of ['installer/probe.mjs', 'hooks/probe.mjs', 'lint/probe.mjs', 'tests/probe.test.mjs']) {
+    assert.ok(!(await isSkipped(own)), own);
+  }
 });

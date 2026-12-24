@@ -51,7 +51,11 @@ async function cleanFound(repository, found) {
 
 async function runAll(repository, settings, start, log, noNewTest) {
   const isFull = start.mode === 'full';
-  const onProgress = (checks) => log.showProgress({ ...start, result: 'running', checks }, log.tryTo(() => localBranches(repository), null));
+  const onProgress = (checks) =>
+    log.showProgress(
+      { ...start, result: 'running', checks },
+      log.tryTo(() => localBranches(repository), null),
+    );
   if (isFull) {
     onProgress([]);
     if (settings.openLog) {
@@ -65,7 +69,12 @@ async function runAll(repository, settings, start, log, noNewTest) {
 }
 
 function saveGreen(repository, { commit, started, checks, lookAt }) {
-  saveReceipt(repository, repository.treeOf(commit), { commit, started, checks: checks.map(({ name, state, summary }) => ({ name, state, summary })), lookAt });
+  saveReceipt(repository, repository.treeOf(commit), {
+    commit,
+    started,
+    checks: checks.map(({ name, state, summary }) => ({ name, state, summary })),
+    lookAt,
+  });
 }
 
 export async function checkAndLog(repository, mode, reason) {
@@ -89,11 +98,21 @@ export async function checkAndLog(repository, mode, reason) {
     if (run.result === 'green' && mode === 'full') {
       saveGreen(repository, run);
     }
-    log.save(run, log.tryTo(() => localBranches(repository, base), null));
+    log.save(
+      run,
+      log.tryTo(() => localBranches(repository, base), null),
+    );
     console.log(`${runText(run)}\n\nLog: ${log.text}\nPage: ${log.page}`);
     return run.result === 'green' ? 0 : 1;
   } catch (error) {
-    log.save(withTime({ ...shown, result: 'red', checks: [stopped('The check', 'node checks/check.mjs', 'could not run', error.message)] }), log.tryTo(() => localBranches(repository), null));
+    log.save(
+      withTime({
+        ...shown,
+        result: 'red',
+        checks: [stopped('The check', 'node checks/check.mjs', 'could not run', error.message)],
+      }),
+      log.tryTo(() => localBranches(repository), null),
+    );
     throw error;
   }
 }

@@ -7,14 +7,14 @@ The checks run the tools that the user chose in [choices.md](choices.md), the bu
 1. Add the files, with the project's own commands:
 
    ```bash
-   node <this skill's folder>/scripts/add-checks.mjs --for web --tools biome,ast-grep,gitleaks --tests "node --test" --test-file "node --test"
+   node <this skill's folder>/scripts/add-checks.mjs --for web --tools biome,biome-format,ast-grep,gitleaks --tests "node --test" --test-file "node --test"
    ```
 
    - `--for` is `web` (JavaScript, CSS, HTML), `typescript`, `python`, or several with commas.
-   - `--tools` is what the user said yes to: `biome`, `typescript`, `ruff`, `pyright`, `ast-grep`, `gitleaks`, or `none`. Always write it out, because every tool is added without it.
+   - `--tools` is what the user said yes to: `biome`, `typescript`, `ruff`, `pyright`, `ast-grep`, `gitleaks`, `biome-format`, `ruff-format`, or `none`. Always write it out, because every tool is added without it.
    - `--test-file` must start without a shell. For Vitest: `"node node_modules/vitest/vitest.mjs run"`.
    - `--tests` can be any command, such as `"pnpm vitest run"`.
-   - Add `--claude` when the project is used with Claude Code and `--codex` when it is used with Codex. They add the hook that starts the dashboard with every session, so never leave them out. Folders such as `.claude/` and `.agents/` in the project are found without the options.
+   - It stops until the step `consent` in `flow.mjs` is done. The hooks and the agents come from that yes, so they are not options here.
    - Add `--build "<command>"` when there is a build, and `--base main` when there is no GitHub repository.
    - A project without `package.json` does not get one. The tools are then installed inside `.git`, so the project's own tools never see them.
    - It never changes a file that has other content. It lists those files, so show them to the user.
@@ -23,7 +23,7 @@ The checks run the tools that the user chose in [choices.md](choices.md), the bu
    - Add `--own-check "<name>=<command>"` for a tool that the project already has, or that the user chose instead of ours. It can be repeated.
    - Add `--own-hooks <folder>` when the project keeps git hooks in a folder.
    - Add `--list` to see what would happen without writing anything.
-2. Run the commands it prints: install the packages, turn on the git hooks, and try a screenshot. Skip `turn-on.mjs` when the user said no to the git hooks, and the screenshot when the user said no to screenshots.
+2. Run the commands it prints: install the packages, turn on the git hooks, format the code, and try a screenshot. Skip the screenshot when the user said no to screenshots.
 3. If the user wants screenshots, the screenshot works and the project has pages, set `"screenshots": true` in `checks/settings.json`. If it fails, leave it off and tell the user the reason.
 4. [Keep our folders out of the user's tools](choices.md#keep-our-folders-out-of-the-users-tools): the test runner, and every lint tool or formatter that is not ours.
 5. Adjust what the project needs:
@@ -32,31 +32,41 @@ The checks run the tools that the user chose in [choices.md](choices.md), the bu
    - `alsoCopy` in `checks/settings.json` for files outside git that the tests need. Never name a file with real secrets.
    - Import boundaries, when the project has separate processes or layers (rule 6).
 
+## Pull requests
+
+`node checks/pr.mjs` pushes the branch and opens the pull request. The text has `## What's new` and `## Why`, in under 200 words. The program fills in `## Tests run` from the green check, and the images.
+
+- The text is in English. If the user wants another language, set `"pullRequestLanguage": "any"` in `checks/settings.json`.
+- No name of an AI tool passes, in the title, the text, a commit or the branch. A file name such as `.claude/settings.json` is fine.
+- Images are only for a change of the design, such as a dashboard that looks different. Then `--screenshot` is needed, or `--video` for something that moves. New logic in the same file needs none.
+- An image can also prove a result. Add it only when it shows something that the tests cannot.
+
 ## On GitHub
 
 Only for a project on GitHub. Ask the user: **Should GitHub check every pull request too?** Explain in plain words:
 
 - A pull request that changes more than 400 lines of code is stopped. Added and removed lines count. Tests, documentation, lint and lock files do not.
 - Lint, types, secrets, the build and the tests run on GitHub's computers, where `--no-verify` does not help.
+- The title, the text, the branch name and the commits are read too. The text needs its headings, English and no names of AI tools. Pull requests from Dependabot do not have the headings, so do not require this check if the project uses them.
 - It is free for public repositories. Private ones use the minutes in the user's GitHub plan.
 
-On a yes, add `--github`. It writes `.github/workflows/pull-request.yml`. Without a yes, leave it out.
+On a yes, add `--github`. It writes `.github/workflows/pull-request.yml` and `pull-request-text.yml`. Without a yes, leave it out.
 
 1. Read the install commands in the file and correct them if the project needs something else, such as another Node.js version, Python packages or a database.
 2. Change the limit with `"mostCodeLines"` in `checks/settings.json`, only when the user asks. The limit and the script on the main branch are used, so a pull request cannot raise its own limit by changing `checks/`. It can still change the workflow file, so read every change to `.github/workflows/` before you merge. Folders that should not count go in `"notCountedFiles"`.
 3. Try the limit: `node checks/pr-size.mjs`.
-4. A red check does not stop a merge until it is required. After the first pull request has run, the user opens **Settings**, **Rules**, **Rulesets**, the ruleset for the main branch, turns on **Require status checks to pass**, and adds **Code lines** and **Lint and tests**.
+4. A red check does not stop a merge until it is required. After the first pull request has run, the user opens **Settings**, **Rules**, **Rulesets**, the ruleset for the main branch, turns on **Require status checks to pass**, and adds **Code lines**, **Lint and tests** and **Title, text and commits**.
 
 ## Prove them
 
-Do this where the user can see it, and undo every error afterwards. Leave out a step for something the user did not choose.
+Do this where the user can see it. `flow.mjs` does most of it, in the steps `git-hooks`, `agent-hooks`, `green` and `trial`. A step for hooks that the user said no to is left out by itself.
 
-1. Make one error that each chosen tool should find, such as a comment in a code file for the rule against comments, and run `node checks/check.mjs --fast`. It must stop, with the file and the line. For an own check, run its command directly, because `--fast` does not run it. It must fail.
-2. Try to commit on `main`, with the hook itself, so no commit is made: `git switch main`, then `sh "$(git rev-parse --git-common-dir)/hooks/pre-commit"`. It must stop. Go back to the branch.
-3. Run `node checks/hooks/start-dashboard.mjs`, as the agent does at every new session. It must print an address.
-4. Commit the setup and run `node checks/check.mjs`. It must be green. Show the user the dashboard.
+1. The step `git-hooks` pushes to the main branch of an empty folder on this computer. Our hook must stop it. Without `protect-main`, it only sees that the other git hooks are on.
+2. If the user chose the dashboard, run `node checks/hooks/start-dashboard.mjs`, as the agent does at every new session. It must print an address.
+3. Commit the setup and run `node checks/check.mjs`. It must be green. Show the user the dashboard. Then finish the step `green`.
+4. The step `trial` writes one error for each tool, and sees that the tool stops it. It works in a copy of the last commit, so nothing in the project changes. The copy has its own copy of the installed packages, never links to them. That takes longer in a project with many packages. Without a [sandbox](choices.md#sandbox), a command can still reach other folders by their full path, and some Python programs, such as `.venv/bin/pytest` and `.venv\Scripts\pytest.exe`, start the original Python. `python -m pytest` does not. An own check needs an error from you: `done trial --error "Project lint|src/noslop-trial.js|<text that the lint tool stops>"`. Do the same for a tool of ours that only reads some folders, such as `--error "biome|src/noslop-trial.js|debugger;"`.
 
-In Claude Code, that check needs proof that `poteto-mode/SKILL.md` was read in the same session. The new hooks save the proof, so read the file once more after they are in place. If the check still says that pstack has not been read, the session does not use the new hooks yet. Ask the user to run `node checks/check.mjs` in their own terminal, or to start a new session in the project. Never write the proof yourself.
+With the hook `pstack`, that check needs proof that `poteto-mode/SKILL.md` was read in the same session. The new hooks save the proof, so read the file once more after they are in place. If the check still says that pstack has not been read, the session does not use the new hooks yet. Ask the user to run `node checks/check.mjs` in their own terminal, or to start a new session in the project. Never write the proof yourself.
 
 If an error is not stopped, the setup is not done. Find out why.
 
@@ -64,9 +74,10 @@ If an error is not stopped, the setup is not done. Find out why.
 
 Leave out what the user did not choose.
 
-- The dashboard: it starts with every new session in Claude Code and Codex, and opens in the browser unless it is already running. `"openLog": false` in `checks/settings.json` turns the opening off. It shows every branch, what was checked, the files and the tests. `node checks/dashboard.mjs --address` says where it is, and `--stop` stops it. When Claude Code started it, it runs until the computer is turned off. With only Codex, it runs as long as a Codex session is open. With another agent, start it with `node checks/dashboard.mjs`.
-- In Codex, the user approves the hook once. Tell them how: open a terminal in the project, run `codex`, say yes if it asks to trust the folder, type `/hooks`, choose the hook that starts the dashboard, and trust it. Then start a new session. A hook that changes in an update needs a new yes. The agent may need a yes to run the commands in `checks/` outside the Codex sandbox, because the sandbox can stop them from starting git.
-- What is stopped: commits and pushes to `main`, new errors, secrets, AI tools named as author, and pushes without a green check.
+- The dashboard: it starts with every new session in Claude Code and Codex, and opens in the browser unless it is already running. `"openLog": false` in `checks/settings.json` turns the opening off. It shows every branch, what was checked, the files and the tests. The page "Development environment" (`/environment`) shows every hook, linter, type check, dependency and program, with its settings and version, read by the computer without AI. `node checks/dashboard.mjs --address` says where it is, and `--stop` stops it. When Claude Code started it, it runs until the computer is turned off. With only Codex, it runs as long as a Codex session is open. With another agent, start it with `node checks/dashboard.mjs`.
+- In Codex, the user approves the hooks once. Tell them how: open a terminal in the project, run `codex`, say yes if it asks to trust the folder, type `/hooks`, read the hooks from this project, and trust them. Then start a new session. A hook that changes in an update needs a new yes. The agent may need a yes to run the commands in `checks/` outside the Codex sandbox, because the sandbox can stop them from starting git.
+- What is stopped, from the hooks that the user chose, and the risk of each hook that they said no to. Say each risk once.
+- How to change it: "Take away the dashboard" in chat is enough.
 - No comments in code, except `WHY:` with a reason and a link, a shebang line and license text.
 - Everyone who clones the project installs its packages and runs `node checks/hooks/turn-on.mjs` once. If `checks/tools.json` exists, they also run `node checks/install-tools.mjs`. Write that in the README.
 - Hooks only protect this computer. On GitHub, the user turns on branch protection: **Settings**, **Rules**, **Rulesets**, **New branch ruleset**, set it to **Active**, choose the default branch, and turn on **Require a pull request before merging** and **Block force pushes**. Private repositories may need a paid plan.

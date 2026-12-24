@@ -24,6 +24,6 @@ Problems in the third-party skills are usually best fixed upstream as well. The 
 
 The installer copies files into your project and makes no network calls of its own. `npx` downloads this repository from GitHub to run it.
 
-`noslop-setup` runs Node.js scripts, installs programs after your yes, and adds git hooks and Claude Code hooks. The hooks run on your computer at every commit and push. The checks run your project's own test and build commands.
+`noslop-setup` runs Node.js scripts, installs programs after your yes, and adds the git hooks and the hooks for Claude Code and Codex that you choose. The hooks run on your computer at every commit and push. The checks run your project's own test and build commands.
 
 Some skills ship scripts that your agent may run with your permissions when a step needs them: TypeScript run with [Bun](https://bun.sh) (`poteto-mode`, `statechart`), shell scripts (`poteto-mode`, `show-me-your-work`) and Python 3 (`ui-ux-pro-max`). Read a skill's scripts before you let an agent run them.

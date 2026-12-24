@@ -8,4 +8,11 @@ export const problemAs = (message, file = '') => ({ file, line: null, rule: '', 
 
 export const skipped = (name, command, summary) => ({ ...NOTHING, name, command, state: 'skipped', summary });
 
-export const stopped = (name, command, summary, message) => ({ ...NOTHING, name, command, state: 'failed', summary, findings: [problemAs(message)] });
+export const stopped = (name, command, summary, message) => ({
+  ...NOTHING,
+  name,
+  command,
+  state: 'failed',
+  summary,
+  findings: [problemAs(message)],
+});

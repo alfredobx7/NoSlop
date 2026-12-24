@@ -19,9 +19,10 @@ Versions follow [Semantic Versioning](https://semver.org). Dates are year-month-
 
 ### Changed
 
+- `noslop-setup` is replaced with the version from [NoSlop-setup](https://github.com/alfredobx7/NoSlop-setup) (commit `044f43f`), where it is developed from now on. It guides the setup one step at a time, lets you choose each hook, can run the tests in a sandbox, and shows the environment in the dashboard.
 - `/noslop-setup` is now a guide where you choose. It goes through the development environment one area at a time, recommends a tool and says why, and you take it, choose another one or skip it. Only what you chose is added.
 - In a project that already has code, `/noslop-setup` first shows everything the project has and whether it works. It then suggests only what is missing. Biome is no longer added next to ESLint.
-- The dashboard starts by itself with every new session in Claude Code and Codex, and opens in the browser. `/noslop-setup` always sets this up, and `update-checks.mjs` adds it to projects that already have the checks. Every project gets a port of its own, `node checks/dashboard.mjs --address` says where it is, and `--stop` stops it.
+- The dashboard starts by itself with every new session in Claude Code and Codex, and opens in the browser. `/noslop-setup` asks if you want this, and `update-checks.mjs` adds it to projects that already have the checks. Every project gets a port of its own, `node checks/dashboard.mjs --address` says where it is, and `--stop` stops it.
 
 ## 2.0.0 (2026-12-20)
 

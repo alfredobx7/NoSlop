@@ -9,13 +9,22 @@ const DASHBOARD = fileURLToPath(new URL('../dashboard.mjs', import.meta.url));
 
 async function startInBackground() {
   const { mainFolder } = new Repository(dirname(DASHBOARD));
-  const dashboard = spawn(process.execPath, [DASHBOARD, '--background', '--project', mainFolder], { cwd: tmpdir(), detached: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc'], windowsHide: true });
+  const dashboard = spawn(process.execPath, [DASHBOARD, '--background', '--project', mainFolder], {
+    cwd: tmpdir(),
+    detached: true,
+    stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+    windowsHide: true,
+  });
   const [answer] = await Promise.race([once(dashboard, 'message'), once(dashboard, 'exit')]);
   dashboard.unref();
-  return answer?.address ? `The dashboard for the checks of this project is on ${answer.address}.` : `The dashboard could not start: ${answer?.problem ?? 'it stopped at once'}`;
+  return answer?.address
+    ? `The dashboard for the checks of this project is on ${answer.address}.`
+    : `The dashboard could not start: ${answer?.problem ?? 'it stopped at once'}`;
 }
 
 if (!process.env.CI) {
-  const additionalContext = await startInBackground().catch(({ message }) => `The dashboard could not start: ${message}`);
+  const additionalContext = await startInBackground().catch(
+    ({ message }) => `The dashboard could not start: ${message}`,
+  );
   console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } }));
 }

@@ -7,7 +7,13 @@ const MOMENTS = ['commit-msg', 'branch', 'files'];
 
 function readHook(hook, index) {
   const { when, stopWhen, message } = hook ?? {};
-  if (!MOMENTS.includes(when) || typeof stopWhen !== 'string' || stopWhen === '' || typeof message !== 'string' || message.trim() === '') {
+  if (
+    !MOMENTS.includes(when) ||
+    typeof stopWhen !== 'string' ||
+    stopWhen === '' ||
+    typeof message !== 'string' ||
+    message.trim() === ''
+  ) {
     throw new Stop(`Entry ${index + 1} in ${FILE} needs "when" (${MOMENTS.join(', ')}), "stopWhen" and "message".`);
   }
   try {
@@ -17,7 +23,7 @@ function readHook(hook, index) {
   }
 }
 
-function readHooks(repository) {
+export function readOwnHooks(repository) {
   const path = join(repository.folder, FILE);
   if (!existsSync(path)) {
     return [];
@@ -30,7 +36,7 @@ function readHooks(repository) {
 }
 
 export function checkOwnHooks(repository, when, texts) {
-  for (const { message, pattern } of readHooks(repository).filter((hook) => hook.when === when)) {
+  for (const { message, pattern } of readOwnHooks(repository).filter((hook) => hook.when === when)) {
     const found = texts.find((text) => pattern.test(text));
     if (found !== undefined) {
       throw new Stop(`${message}\nStopped by the project's own rule in ${FILE}: ${found.trim().split('\n')[0]}`);

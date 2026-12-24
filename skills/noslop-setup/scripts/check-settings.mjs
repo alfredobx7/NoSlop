@@ -1,3 +1,4 @@
+import { sandboxSettings } from './sandbox-choice.mjs';
 import { parse, write } from './merge.mjs';
 
 const DEFAULT_BASE = 'origin/main';
@@ -14,10 +15,21 @@ function readOwnCheck(text) {
   return { name: name.trim(), command: command.join('=').trim() };
 }
 
-function givenSettings({ 'own-check': ownChecks, 'own-hooks': ownHooks, tools, tests, 'test-file': testFile, build, base, screenshots }) {
+function givenSettings({
+  'own-check': ownChecks,
+  'own-hooks': ownHooks,
+  tools,
+  tests,
+  'test-file': testFile,
+  build,
+  base,
+  screenshots,
+  hooks,
+}) {
   return {
     ...(base ? { base } : {}),
     tools,
+    ...(hooks ? { hooks } : {}),
     tests: { all: tests, file: testFile.split(' ') },
     ...(build ? { build } : {}),
     ...(ownHooks ? { ownHooks } : {}),
@@ -26,24 +38,61 @@ function givenSettings({ 'own-check': ownChecks, 'own-hooks': ownHooks, tools, t
   };
 }
 
-function changeSettings(text, given) {
+function chosenSandbox({ project, sandbox, ...options }, old = null) {
+  if (!sandbox) {
+    return {};
+  }
+  const chosen = sandboxSettings(
+    project,
+    sandbox,
+    {
+      image: options['sandbox-image'],
+      setup: options['sandbox-setup'],
+      install: options['sandbox-install'],
+    },
+    old,
+  );
+  return chosen || old ? { sandbox: chosen } : {};
+}
+
+function changeSettings(text, given, options) {
   const old = parse(text, SETTINGS);
   const newChecks = given.ownChecks ?? [];
-  const oldChecks = (Array.isArray(old.ownChecks) ? old.ownChecks : []).map((check) => newChecks.find(({ name }) => name === check.name) ?? check);
+  const oldChecks = (Array.isArray(old.ownChecks) ? old.ownChecks : []).map(
+    (check) => newChecks.find(({ name }) => name === check.name) ?? check,
+  );
   const ownChecks = [...oldChecks, ...newChecks.filter((check) => !oldChecks.includes(check))];
-  const changed = { ...old, ...given, tests: { ...old.tests, ...given.tests }, ...(ownChecks.length > 0 ? { ownChecks } : {}) };
+  const changed = {
+    ...old,
+    ...given,
+    ...chosenSandbox(options, old.sandbox),
+    tests: { ...old.tests, ...given.tests },
+    ...(ownChecks.length > 0 ? { ownChecks } : {}),
+  };
   return JSON.stringify(changed) === JSON.stringify(old) ? text : write(changed, text);
 }
 
 export function settingsFile(options) {
   const given = givenSettings(options);
-  const whole = toText({ base: DEFAULT_BASE, ...given, screenshots: Boolean(given.screenshots) });
-  return { file: SETTINGS, change: (text) => (text !== null && options.toolsAreChosen ? changeSettings(text, given) : whole), isWhole: !options.toolsAreChosen };
+  const whole = toText({
+    base: DEFAULT_BASE,
+    ...given,
+    ...chosenSandbox(options),
+    screenshots: Boolean(given.screenshots),
+  });
+  return {
+    file: SETTINGS,
+    change: (text) => (text !== null && options.toolsAreChosen ? changeSettings(text, given, options) : whole),
+    isWhole: !options.toolsAreChosen,
+  };
 }
 
 function changeVersions(text, listed) {
   const old = parse(text, PRIVATE_TOOLS);
-  const versions = Object.entries(listed).map(([kind, packages]) => [kind, Object.fromEntries(Object.entries(packages).map(([name, version]) => [name, old[kind]?.[name] ?? version]))]);
+  const versions = Object.entries(listed).map(([kind, packages]) => [
+    kind,
+    Object.fromEntries(Object.entries(packages).map(([name, version]) => [name, old[kind]?.[name] ?? version])),
+  ]);
   return toText(Object.fromEntries(versions));
 }
 

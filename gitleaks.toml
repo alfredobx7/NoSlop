@@ -31,4 +31,4 @@ path = '''\.(?:[cm]?[jt]sx?|py|css|html)$'''
 keywords = ["ast-grep-ignore", "gitleaks:allow"]
 
 [[rules.allowlists]]
-paths = ['''(^|/)\.(claude|agents|cursor|grok|opencode)/''']
+paths = ['''(^|/)\.(claude|agents|cursor|grok|opencode)/''', '''^tests/examples\.mjs$''']

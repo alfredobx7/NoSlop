@@ -6,13 +6,35 @@ import { copyFiles, readJson, writeWhole } from './files.mjs';
 import { withoutCode } from './findings.mjs';
 import { runTools } from './run-tools.mjs';
 
-const TOOL_SETTINGS = ['biome.json', 'biome.jsonc', '.biome.json', '.biome.jsonc', '.ruff.toml', 'pyproject.toml', 'sgconfig.yml', 'tsconfig.json', 'pyrightconfig.json', 'ruff.toml', 'gitleaks.toml', 'checks'];
-const LOCK_FILES = ['package.json', 'pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'bun.lock', 'uv.lock', 'requirements.txt'];
+const TOOL_SETTINGS = [
+  'biome.json',
+  'biome.jsonc',
+  '.biome.json',
+  '.biome.jsonc',
+  '.ruff.toml',
+  'pyproject.toml',
+  'sgconfig.yml',
+  'tsconfig.json',
+  'pyrightconfig.json',
+  'ruff.toml',
+  'gitleaks.toml',
+  'checks',
+];
+const LOCK_FILES = [
+  'package.json',
+  'pnpm-lock.yaml',
+  'package-lock.json',
+  'yarn.lock',
+  'bun.lock',
+  'uv.lock',
+  'requirements.txt',
+];
 
-const filesIn = (folder) => readdirSync(folder, { recursive: true, withFileTypes: true })
-  .filter((entry) => entry.isFile())
-  .map((entry) => join(entry.parentPath ?? entry.path, entry.name))
-  .sort();
+const filesIn = (folder) =>
+  readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath ?? entry.path, entry.name))
+    .sort();
 
 function settingsFingerprint(folder) {
   const hash = createHash('sha256');
@@ -28,14 +50,25 @@ export async function oldFindings(repository, folder, base, tools, alsoCopy) {
     return new Map();
   }
   const settings = settingsFingerprint(folder);
-  const cacheFile = (tool) => join(repository.commonFolder, 'noslop', 'old-findings', `${createHash('sha256').update(`${tool}\n${repository.treeOf(base)}\n${settings}`).digest('hex')}.json`);
-  const found = new Map(tools.map((tool) => [tool, readJson(cacheFile(tool))]).filter(([, findings]) => Array.isArray(findings)));
+  const cacheFile = (tool) =>
+    join(
+      repository.commonFolder,
+      'noslop',
+      'old-findings',
+      `${createHash('sha256')
+        .update(`${tool}\n${repository.treeOf(base)}\n${settings}`)
+        .digest('hex')}.json`,
+    );
+  const found = new Map(
+    tools.map((tool) => [tool, readJson(cacheFile(tool))]).filter(([, findings]) => Array.isArray(findings)),
+  );
   const missing = tools.filter((tool) => !found.has(tool));
   if (missing.length > 0) {
-    const withOldCode = (work) => withCopyOf(repository, base, alsoCopy, (copy) => {
-      copyFiles(folder, copy, TOOL_SETTINGS);
-      return work(copy);
-    });
+    const withOldCode = (work) =>
+      withCopyOf(repository, base, alsoCopy, (copy) => {
+        copyFiles(folder, copy, TOOL_SETTINGS);
+        return work(copy);
+      });
     await withOldCode(async (copy) => {
       for (const [tool, { findings, problem }] of await runTools(missing, copy, withOldCode)) {
         if (!problem) {

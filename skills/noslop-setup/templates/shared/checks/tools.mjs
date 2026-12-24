@@ -1,16 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { FORMAT_TOOLS } from './format-tools.mjs';
 import { run } from './process.mjs';
-import { packageFolder, privateToolsIfAny } from './tool-places.mjs';
+import { nodeTool, packageFolder, pythonTool, SUFFIX } from './tool-places.mjs';
 import { checkArguments, readFindings } from './typescript.mjs';
-
-const SUFFIX = process.platform === 'win32' ? '.exe' : '';
-const SCRIPTS = process.platform === 'win32' ? 'Scripts' : 'bin';
-
-function pythonTool(project, name) {
-  const places = [join('.tools', name, 'bin'), join('.venv', SCRIPTS), join('venv', SCRIPTS)];
-  return [...places.map((place) => join(project, place)), ...privateToolsIfAny().map((folder) => join(folder, name, 'bin'))].map((place) => join(place, name + SUFFIX)).find(existsSync) ?? name;
-}
 
 function parseJson(text) {
   const start = text.search(/[[{]/);
@@ -20,57 +13,127 @@ function parseJson(text) {
   return JSON.parse(text.slice(start));
 }
 
-const nodeTool = (project, name, script, ...args) => [process.execPath, [join(packageFolder(project, name), ...script), ...args]];
-
 const TOOLS = {
+  ...FORMAT_TOOLS,
   biome: {
     title: 'Biome',
-    command: (project) => nodeTool(project, '@biomejs/biome', ['bin', 'biome'], 'lint', '--reporter=json', '--max-diagnostics=none', '.'),
+    command: (project) =>
+      nodeTool(project, '@biomejs/biome', ['bin', 'biome'], 'lint', '--reporter=json', '--max-diagnostics=none', '.'),
     read: ({ stdout }) => {
       const { diagnostics } = parseJson(stdout);
-      const broken = diagnostics.find(({ category, severity }) => ['error', 'fatal'].includes(severity) && /^(configuration|deserialize|plugin\/load)/.test(category ?? ''));
+      const broken = diagnostics.find(
+        ({ category, severity }) =>
+          ['error', 'fatal'].includes(severity) && /^(configuration|deserialize|plugin\/load)/.test(category ?? ''),
+      );
       if (broken) {
         throw new Error(broken.message);
       }
-      return diagnostics.filter(({ category }) => !/^(configuration|deserialize)/.test(category ?? '')).map(({ location, category, message, severity }) => ({ file: location?.path, line: location?.start?.line, rule: category, message, stops: severity === 'error' }));
+      return diagnostics
+        .filter(({ category }) => !/^(configuration|deserialize)/.test(category ?? ''))
+        .map(({ location, category, message, severity }) => ({
+          file: location?.path,
+          line: location?.start?.line,
+          rule: category,
+          message,
+          stops: severity === 'error',
+        }));
     },
   },
   'ast-grep': {
     title: 'ast-grep',
-    command: (project) => [join(packageFolder(project, '@ast-grep/cli'), `ast-grep${SUFFIX}`), ['scan', '--json=compact', '--off=unused-suppression', ...['hidden', 'dot', 'exclude', 'global', 'parent', 'vcs'].flatMap((kind) => ['--no-ignore', kind]), '.']],
-    read: ({ stdout }) => parseJson(stdout).map(({ file, range, ruleId, message, severity }) => ({ file, line: range.start.line + 1, rule: ruleId, message, stops: severity === 'error' })),
+    command: (project) => [
+      join(packageFolder(project, '@ast-grep/cli'), `ast-grep${SUFFIX}`),
+      [
+        'scan',
+        '--json=compact',
+        '--off=unused-suppression',
+        ...['hidden', 'dot', 'exclude', 'global', 'parent', 'vcs'].flatMap((kind) => ['--no-ignore', kind]),
+        '.',
+      ],
+    ],
+    read: ({ stdout }) =>
+      parseJson(stdout).map(({ file, range, ruleId, message, severity }) => ({
+        file,
+        line: range.start.line + 1,
+        rule: ruleId,
+        message,
+        stops: severity === 'error',
+      })),
   },
   typescript: {
     title: 'TypeScript',
-    command: (project) => nodeTool(project, 'typescript', ['bin', 'tsc'], ...checkArguments(project), '--pretty', 'false'),
+    command: (project) =>
+      nodeTool(project, 'typescript', ['bin', 'tsc'], ...checkArguments(project), '--pretty', 'false'),
     read: (result, _options, runAgain) => readFindings(result, runAgain),
   },
   pyright: {
     title: 'Pyright',
     command: (project) => nodeTool(project, 'pyright', ['index.js'], '--outputjson'),
-    read: ({ stdout }) => parseJson(stdout).generalDiagnostics.map(({ file, range, rule, message, severity }) => ({ file, line: (range?.start.line ?? 0) + 1, rule: rule ?? 'syntax', message, stops: severity === 'error' })),
+    read: ({ stdout }) =>
+      parseJson(stdout).generalDiagnostics.map(({ file, range, rule, message, severity }) => ({
+        file,
+        line: (range?.start.line ?? 0) + 1,
+        rule: rule ?? 'syntax',
+        message,
+        stops: severity === 'error',
+      })),
   },
   ruff: {
     title: 'Ruff',
-    command: (project) => [pythonTool(project, 'ruff'), ['check', '--ignore-noqa', '--no-respect-gitignore', '--no-cache', '--output-format', 'json', '.']],
-    read: ({ stdout }) => parseJson(stdout).map(({ filename, location, code, message }) => ({ file: filename, line: location?.row, rule: code ?? 'syntax', message, stops: true })),
+    command: (project) => [
+      pythonTool(project, 'ruff'),
+      ['check', '--ignore-noqa', '--no-respect-gitignore', '--no-cache', '--output-format', 'json', '.'],
+    ],
+    read: ({ stdout }) =>
+      parseJson(stdout).map(({ filename, location, code, message }) => ({
+        file: filename,
+        line: location?.row,
+        rule: code ?? 'syntax',
+        message,
+        stops: true,
+      })),
   },
   gitleaks: {
     title: 'gitleaks',
-    command: (_project, { scope = ['dir', '.'], settings = 'gitleaks.toml' }) => ['gitleaks', [...scope, '--config', settings, '--no-banner', '--redact', '--ignore-gitleaks-allow', '--report-format', 'json', '--report-path', '-']],
+    command: (_project, { scope = ['dir', '.'], settings = 'gitleaks.toml' }) => [
+      'gitleaks',
+      [
+        ...scope,
+        '--config',
+        settings,
+        '--no-banner',
+        '--redact',
+        '--ignore-gitleaks-allow',
+        '--report-format',
+        'json',
+        '--report-path',
+        '-',
+      ],
+    ],
     read: ({ stdout, stderr }, { mustScan = false }) => {
-      const trouble = stderr.split('\n').find((line) => /\b(ERR|FTL)\b/.test(line) || (mustScan && /\b0 commits scanned/.test(line)));
+      const trouble = stderr
+        .split('\n')
+        .find((line) => /\b(ERR|FTL)\b/.test(line) || (mustScan && /\b0 commits scanned/.test(line)));
       if (trouble) {
         throw new Error(trouble.trim());
       }
-      return parseJson(stdout).map(({ File, StartLine, EndLine, RuleID, Description, Commit }) => ({ file: File, commit: Commit, line: StartLine, lastLine: EndLine, rule: RuleID, message: Description, stops: true }));
+      return parseJson(stdout).map(({ File, StartLine, EndLine, RuleID, Description, Commit }) => ({
+        file: File,
+        commit: Commit,
+        line: StartLine,
+        lastLine: EndLine,
+        rule: RuleID,
+        message: Description,
+        stops: true,
+      }));
     },
   },
 };
 
 export const toolTitle = (name) => TOOLS[name].title;
 
-const normalizeFile = (project, file) => (file ? relative(project, resolve(project, file)).replaceAll('\\', '/') : '(project)');
+const normalizeFile = (project, file) =>
+  file ? relative(project, resolve(project, file)).replaceAll('\\', '/') : '(project)';
 
 function lineReader(project) {
   const files = new Map();

@@ -2,7 +2,8 @@ import { SettingsError } from './settings.mjs';
 
 const keyFor = (branch) => `branch.${branch}.noslopDecision`;
 
-export const readDecisions = (repository) => (repository.tryGit('config', '--null', '--get-all', keyFor(repository.branch)) ?? '').split('\0').filter(Boolean);
+export const readDecisions = (repository) =>
+  (repository.tryGit('config', '--null', '--get-all', keyFor(repository.branch)) ?? '').split('\0').filter(Boolean);
 
 export function addDecision(repository, text) {
   if (repository.tryGit('symbolic-ref', '--quiet', 'HEAD') === null) {

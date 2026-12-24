@@ -6,12 +6,12 @@ Use this when the project has the NoSlop checks and the user describes something
 
 Ask what should be stopped, show one example that is wrong and one that is right, and get a yes to both. Then take the first row that fits:
 
-| What should be stopped | Where it goes |
-|---|---|
-| Something a Biome or Ruff rule already finds | Turn the rule on in `biome.json` or `ruff.toml` |
-| A pattern in code | A new file in `checks/rules/`, for ast-grep |
-| Something in a commit, a branch name or a push | A new line in `checks/own-hooks.json` |
-| Something only a program can decide | A test that the project's test command runs |
+| What should be stopped                         | Where it goes                                   |
+| ---------------------------------------------- | ----------------------------------------------- |
+| Something a Biome or Ruff rule already finds   | Turn the rule on in `biome.json` or `ruff.toml` |
+| A pattern in code                              | A new file in `checks/rules/`, for ast-grep     |
+| Something in a commit, a branch name or a push | A new line in `checks/own-hooks.json`           |
+| Something only a program can decide            | A test that the project's test command runs     |
 
 A rule is worth it when the same mistake has happened twice, or when the user asks for it (rule 5).
 

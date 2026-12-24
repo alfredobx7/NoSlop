@@ -13,6 +13,8 @@ Shows every check of this project in the browser.
   --background        Used by the hook that starts the dashboard with every session.
   --help              Show this help.`;
 
+process.env.NoDefaultCurrentDirectoryInExePath = '1';
+
 const NOT_RUNNING = 'No dashboard is running for this project.';
 
 function tellTheHook(message) {
@@ -37,10 +39,21 @@ async function main({ port, project, background, stop, address: wantsAddress }) 
     return '';
   }
   const { isStarted, address } = await dashboard.start(ports);
-  return isStarted ? `The dashboard is on ${address}. Stop it with Ctrl+C.` : `The dashboard is already on ${address}. Stop it with node checks/dashboard.mjs --stop.`;
+  return isStarted
+    ? `The dashboard is on ${address}. Stop it with Ctrl+C.`
+    : `The dashboard is already on ${address}. Stop it with node checks/dashboard.mjs --stop.`;
 }
 
-const { values } = parseArgs({ options: { port: { type: 'string' }, project: { type: 'string', default: process.cwd() }, background: { type: 'boolean' }, address: { type: 'boolean' }, stop: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
+const { values } = parseArgs({
+  options: {
+    port: { type: 'string' },
+    project: { type: 'string', default: process.cwd() },
+    background: { type: 'boolean' },
+    address: { type: 'boolean' },
+    stop: { type: 'boolean' },
+    help: { type: 'boolean', short: 'h' },
+  },
+});
 
 try {
   console.log(values.help ? HELP : await main(values));

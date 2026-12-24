@@ -39,7 +39,13 @@ async function decide(repository, text) {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { decision: { type: 'string' }, fast: { type: 'boolean' }, verify: { type: 'boolean' }, 'no-new-test': { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+    options: {
+      decision: { type: 'string' },
+      fast: { type: 'boolean' },
+      verify: { type: 'boolean' },
+      'no-new-test': { type: 'string' },
+      help: { type: 'boolean', short: 'h' },
+    },
   });
   if (values.help) {
     console.log(HELP);
@@ -49,12 +55,18 @@ async function main() {
   if (values.decision !== undefined) {
     return decide(repository, values.decision);
   }
-  return values.verify ? verify(repository, positionals[0] ?? 'HEAD') : checkAndLog(repository, values.fast ? 'fast' : 'full', values['no-new-test']);
+  return values.verify
+    ? verify(repository, positionals[0] ?? 'HEAD')
+    : checkAndLog(repository, values.fast ? 'fast' : 'full', values['no-new-test']);
 }
 
 try {
   process.exitCode = await main();
 } catch (error) {
-  console.error(error instanceof SettingsError || error.code?.startsWith('ERR_PARSE_ARGS') ? error.message : `The check could not run: ${error.stack}`);
+  console.error(
+    error instanceof SettingsError || error.code?.startsWith('ERR_PARSE_ARGS')
+      ? error.message
+      : `The check could not run: ${error.stack}`,
+  );
   process.exitCode = 2;
 }

@@ -4,27 +4,42 @@ Thanks for helping. This file says how to change a skill, add an agent and check
 
 ## Set up
 
-You need [Node.js](https://nodejs.org) 22 or later, [pnpm](https://pnpm.io), [Python](https://www.python.org) 3 and [gitleaks](https://github.com/gitleaks/gitleaks).
+You need [Node.js](https://nodejs.org) 22 or later, [pnpm](https://pnpm.io), [Python](https://www.python.org) 3, [gitleaks](https://github.com/gitleaks/gitleaks) and [Docker](https://www.docker.com), which must be running.
 
 ```bash
 git clone https://github.com/alfredobx7/NoSlop.git
 cd NoSlop
 pnpm install
 pnpm setup:ruff
-node skills/noslop-setup/templates/shared/checks/hooks/turn-on.mjs
+node checks/hooks/turn-on.mjs
 ```
 
-The last line turns on the git hooks. They stop commits and pushes to `main`, commits that name an AI tool as author, and pushes without a green check. Before a push, run the full check on your last commit. It takes a few minutes:
+The last line turns on the git hooks. They stop commits and pushes to `main`, commits that name an AI tool anywhere in the message, and pushes without a green check. Write "the agent" instead of a product name, or put a file name in backticks. Before a push, run the full check on your last commit. It can take up to an hour, because the tests make many small projects:
 
 ```bash
-node skills/noslop-setup/templates/shared/checks/check.mjs
+node checks/check.mjs
 ```
 
 Then push and open the pull request. The command checks the description, fills in the test results and gives you a link:
 
 ```bash
-node skills/noslop-setup/templates/shared/checks/pr.mjs
+node checks/pr.mjs
 ```
+
+## What the checks use
+
+The checks in `checks/` are a copy of `skills/noslop-setup/templates/shared/checks`. Their settings are in `checks/settings.json`.
+
+| What | Choice |
+|---|---|
+| Lint | ESLint, with `pnpm lint` |
+| Comments | ast-grep. Only `WHY:` with a reason and a link is allowed |
+| Formatting | Biome, only for formatting. Code from before the check is not formatted yet |
+| Secrets | gitleaks |
+| Tests | `pnpm test`, in a Docker container without network |
+| Hooks | All of them, for git, Claude Code and Codex. The pstack hook needs pstack in your home folder or in an agent folder of this project |
+
+ESLint and Biome skip `skills/`, because the skills are copies from other repositories. ast-grep and gitleaks look there too: old findings do not stop you, but new ones do.
 
 ## Check your change
 
@@ -50,7 +65,7 @@ The lint config enforces these, with error messages that say what to do instead:
 - No comments, except `WHY:` with a reason outside the project and a link, a shebang line and license text. Make the code explain itself with clear names and small functions.
 - No timers (`setTimeout`, `setInterval`, `setImmediate`) used to wait for something. Wait for the real event or promise.
 - No lint suppressions. `eslint-disable` comments are switched off in the config. If you think a rule is wrong, say so in the pull request.
-- One feature per folder, with its tests next to it: the installer lives in `installer/`, the lint rules in `lint/`, the tests of the check settings in `checks/`.
+- One feature per folder, with its tests next to it: the installer lives in `installer/`, the lint rules in `lint/`, the tests of the check settings in `tests/`.
 
 ## Add or change a skill
 
@@ -62,17 +77,19 @@ The lint config enforces these, with error messages that say what to do instead:
 
 ## Change the check settings
 
-`skills/noslop-setup/templates/` holds the settings that `noslop-setup` gives to a project. Every rule has an example in `checks/examples.mjs`:
+`skills/noslop-setup/` is an unchanged copy of the skill in [NoSlop-setup](https://github.com/alfredobx7/NoSlop-setup). Change it there first, and then copy the whole folder here. The tests in `tests/` make sure that the copy still works.
+
+`skills/noslop-setup/templates/` holds the settings that `noslop-setup` gives to a project. Every rule has an example in `tests/examples.mjs`:
 
 1. Add an example to `STOPPED`, `WARNED` or `CLEAN_FILES`, and see the test fail.
 2. Change the settings until it passes.
 3. A rule that mostly gives false alarms should warn, not stop.
 
-`templates/shared/checks/` also holds the check command that projects run. Its tests make a small git project and run the real command. Before you change it, read `checks/false-green.test.mjs`: every case there once gave a green result that was wrong.
+`templates/shared/checks/` also holds the check command that projects run. Its tests make a small git project and run the real command. Before you change it, read `tests/false-green.test.mjs`: every case there once gave a green result that was wrong.
 
-The dashboard is `templates/shared/checks/dashboard.mjs`, and its page is in `log-page/`. Text from code and tools reaches the page only through the `html` helper in `html.mjs`, which escapes everything. The page must be readable without JavaScript and must load nothing from the network.
+The dashboard is `templates/shared/checks/dashboard.mjs`, and its page is in `log-page/`. Text from code and tools reaches the page only through the `html` helper in `shared/html.mjs`, which escapes everything. The page must be readable without JavaScript and must load nothing from the network.
 
-The hooks are in `templates/shared/checks/hooks/`. `turn-on.mjs` puts the git hooks in git's own hooks folder, so they work for every agent, branch and worktree. `claude-hook.mjs` is only for Claude Code: it stops code edits until pstack is read, and it asks for a green check before a turn ends.
+The hooks are in `templates/shared/checks/hooks/`. `turn-on.mjs` puts the git hooks in git's own hooks folder, so they work for every agent, branch and worktree. `claude-hook.mjs` is for Claude Code and Codex: it stops code edits until pstack is read, and it asks for a green check before a turn ends.
 
 `templates/shared/checks/pull-request/` holds the rules for descriptions and images. Keep tables out of commit messages: GitHub joins long lines when it copies a commit message to a pull request.
 

@@ -20,15 +20,15 @@ Understand the idea before anything else. Never propose a tech stack until the u
 The user chooses. Never install something only because it is our standard.
 
 1. Ask where the project lives: only on this computer or on GitHub.
-2. Go through the areas in [choices.md](choices.md), one at a time: lint, formatting, types, tests, no comments, leaked secrets, git hooks and checks on GitHub. Recommend ours, and take what the user wants instead.
-3. Ask whether changes that can be seen need screenshots.
+2. Show the areas in [choices.md](choices.md) in one list: lint, formatting, types, tests, no comments, leaked secrets, hooks and checks on GitHub. Recommend ours, and take what the user wants instead.
+3. Ask whether a change of the design needs screenshots. Other pull requests never need them.
 4. Show one setup plan and wait for a yes: the summary of the choices, the list of programs from `check-computer.mjs` and the packages.
 
 Write the confirmed idea, the answers, the tech stack, the operating system, the choices and the plan to `docs/project.md`. Every later step reads from it.
 
 ## 3. Git
 
-1. Run `git init` with `main` as the default branch.
+1. Git is already there, because `flow.mjs start` needs it. Check that `main` is the default branch.
 2. Check `user.name` and `user.email`. If they are missing, ask the user for the values and set them for this project only.
 3. Add a `.gitattributes` with `* text=auto eol=lf`, so line endings are the same on every computer, and a `.gitignore` for the stack and the operating system. Ask whether the agent folders (`.claude/`, `.agents/`, `.cursor/`, `.grok/`, `.opencode/`) are shared in git or listed in `.gitignore`.
 4. Make the only commit that ever goes straight to `main`: `git commit --allow-empty -m "Initial commit"`. It gives every later pull request a base. Explain this and ask for a yes first.
@@ -52,7 +52,9 @@ Write the confirmed idea, the answers, the tech stack, the operating system, the
 3. Follow [checks.md](checks.md), with only the tools the user said yes to in `--tools`.
 4. Compare the result with the choices in `docs/project.md`. Remove anything the user did not choose.
 
-## 6. Sandbox
+## 6. Worktrees and test data
+
+The closed place for the tests is a choice of its own. See [Sandbox](choices.md#sandbox).
 
 - Add `.env.example` with made-up values. Real secrets go in `.env`, which git ignores.
 - Use test data and test accounts only. If the project handles personal data, make up data that looks like it.

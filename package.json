@@ -32,8 +32,9 @@
     "node": ">=18.17"
   },
   "scripts": {
+    "check": "node checks/check.mjs",
     "lint": "eslint .",
-    "test": "node --test \"installer/*.test.mjs\" \"hooks/*.test.mjs\" \"lint/*.test.mjs\" \"checks/*.test.mjs\"",
+    "test": "node --test \"installer/*.test.mjs\" \"hooks/*.test.mjs\" \"lint/*.test.mjs\" \"tests/*.test.mjs\"",
     "setup:ruff": "python -m pip install --quiet --disable-pip-version-check --upgrade --target .tools/ruff ruff==0.17.8"
   },
   "devDependencies": {

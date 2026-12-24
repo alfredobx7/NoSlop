@@ -19,7 +19,9 @@ export function portsFor(chosen) {
   if (!/^\d+$/.test(text) || first < 1 || first > HIGHEST_PORT) {
     throw new Error('--port is a number from 1 to 65535.');
   }
-  return Array.from({ length: chosen === undefined ? MOST_DASHBOARDS : 1 }, (_, index) => first + index).filter((port) => port <= HIGHEST_PORT);
+  return Array.from({ length: chosen === undefined ? MOST_DASHBOARDS : 1 }, (_, index) => first + index).filter(
+    (port) => port <= HIGHEST_PORT,
+  );
 }
 
 export async function listens(server, port) {
@@ -44,7 +46,10 @@ export async function portsOf(name, ports) {
 
 export async function ask(port, options = {}) {
   try {
-    const { headers } = await fetch(`http://${ONLY_THIS_COMPUTER}:${port}/project`, { signal: AbortSignal.timeout(LONGEST_ANSWER), ...options });
+    const { headers } = await fetch(`http://${ONLY_THIS_COMPUTER}:${port}/project`, {
+      signal: AbortSignal.timeout(LONGEST_ANSWER),
+      ...options,
+    });
     return headers.get(PROJECT_HEADER);
   } catch {
     return null;

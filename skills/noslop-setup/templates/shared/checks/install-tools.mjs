@@ -8,7 +8,12 @@ import { privateTools } from './tool-places.mjs';
 const LIST = fileURLToPath(new URL('./tools.json', import.meta.url));
 
 function start(command, folder) {
-  const { status } = spawnSync(command, { cwd: folder, shell: true, stdio: 'inherit', env: { ...process.env, CI: '1' } });
+  const { status } = spawnSync(command, {
+    cwd: folder,
+    shell: true,
+    stdio: 'inherit',
+    env: { ...process.env, CI: '1' },
+  });
   if (status !== 0) {
     throw new Error(`${command} did not work in ${folder}. The output above says why.`);
   }
@@ -20,7 +25,10 @@ function installPackages(folder, packages) {
   }
   const built = Object.keys(packages).filter((name) => name === '@ast-grep/cli');
   writeWhole(join(folder, 'package.json'), `${JSON.stringify({ private: true, dependencies: packages }, null, 2)}\n`);
-  writeWhole(join(folder, 'pnpm-workspace.yaml'), `onlyBuiltDependencies: ${JSON.stringify(built)}\nallowBuilds: ${JSON.stringify(Object.fromEntries(built.map((name) => [name, true])))}\n`);
+  writeWhole(
+    join(folder, 'pnpm-workspace.yaml'),
+    `onlyBuiltDependencies: ${JSON.stringify(built)}\nallowBuilds: ${JSON.stringify(Object.fromEntries(built.map((name) => [name, true])))}\n`,
+  );
   start('pnpm install --no-frozen-lockfile', folder);
 }
 
@@ -30,7 +38,10 @@ function installPython(folder, packages) {
     if (!python) {
       throw new Error('Python is not installed.');
     }
-    start(`${python} -m pip install --quiet --disable-pip-version-check --upgrade --target "${join(folder, name)}" ${name}==${version}`, folder);
+    start(
+      `${python} -m pip install --quiet --disable-pip-version-check --upgrade --target "${join(folder, name)}" ${name}==${version}`,
+      folder,
+    );
   }
 }
 

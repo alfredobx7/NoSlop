@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, writeWhileOthersRead, writeWhole } from './files.mjs';
-import { kindOf } from './log-page/html.mjs';
+import { kindOf } from './log-page/shared/html.mjs';
 import { renderPage } from './log-page/page.mjs';
 import { NOT_WRITABLE, whyNotWritable } from './places.mjs';
 
@@ -9,12 +9,22 @@ const RUNS_TO_KEEP = 20;
 const BRANCHES_TO_KEEP = 40;
 const STATES = { passed: 'OK', warned: 'LOOK', failed: 'STOPPED', skipped: 'SKIPPED' };
 
-const indent = (text, spaces) => text.split('\n').map((line) => `${' '.repeat(spaces)}${line}`.trimEnd()).join('\n');
+const indent = (text, spaces) =>
+  text
+    .split('\n')
+    .map((line) => `${' '.repeat(spaces)}${line}`.trimEnd())
+    .join('\n');
 
-const findingText = ({ file, line, rule, message, code }) => [`${file}${line ? `:${line}` : ''}${rule ? `  ${rule}` : ''}`, `  ${message}`, ...(code ? [`  > ${code}`] : [])].join('\n');
+const findingText = ({ file, line, rule, message, code }) =>
+  [`${file}${line ? `:${line}` : ''}${rule ? `  ${rule}` : ''}`, `  ${message}`, ...(code ? [`  > ${code}`] : [])].join(
+    '\n',
+  );
 
 function checkText({ name, state, summary, findings }) {
-  return [`  ${name.padEnd(28)}${STATES[state].padEnd(9)}${summary}`, ...(state === 'passed' ? [] : findings.map((finding) => indent(findingText(finding), 6)))].join('\n');
+  return [
+    `  ${name.padEnd(28)}${STATES[state].padEnd(9)}${summary}`,
+    ...(state === 'passed' ? [] : findings.map((finding) => indent(findingText(finding), 6))),
+  ].join('\n');
 }
 
 export function runText(run) {
@@ -30,16 +40,31 @@ export function runText(run) {
   ].join('\n');
 }
 
-const outputText = ({ name, command, exitCode, output }) => `--- ${name}\n$ ${command}\nexit code ${exitCode ?? 'none'}\n${output.trim() || '(no output)'}\n`;
+const outputText = ({ name, command, exitCode, output }) =>
+  `--- ${name}\n$ ${command}\nexit code ${exitCode ?? 'none'}\n${output.trim() || '(no output)'}\n`;
 
 const isText = (value) => typeof value === 'string';
 const isListOf = (isRight, list) => Array.isArray(list) && list.every(isRight);
 const isMissingOr = (isRight, value) => value === null || value === undefined || isRight(value);
-const isCheck = (check) => isText(check?.name) && isText(check.state) && isText(check.output) && isListOf(Boolean, check.findings) && isMissingOr(Number.isFinite, check.seconds);
+const isCheck = (check) =>
+  isText(check?.name) &&
+  isText(check.state) &&
+  isText(check.output) &&
+  isListOf(Boolean, check.findings) &&
+  isMissingOr(Number.isFinite, check.seconds);
 const isFile = (entry) => isText(entry?.file) && isText(entry.status) && isListOf(isText, entry.checkedBy);
-const isTest = (entry) => isText(entry?.file) && isText(entry.kind) && isText(entry.content) && isListOf(isText, entry.names);
-const isWhole = ({ title, branch, mode, started, commit, seconds, checks, lookAt, decisions, files, tests }) => [title, branch, mode, started].every(isText) && !Number.isNaN(Date.parse(started)) && isMissingOr(isText, commit) && isMissingOr(Number.isFinite, seconds)
-  && isListOf(isCheck, checks) && isListOf(isText, lookAt) && isListOf(isText, decisions) && isMissingOr((list) => isListOf(isFile, list), files) && isMissingOr((list) => isListOf(isTest, list), tests);
+const isTest = (entry) =>
+  isText(entry?.file) && isText(entry.kind) && isText(entry.content) && isListOf(isText, entry.names);
+const isWhole = ({ title, branch, mode, started, commit, seconds, checks, lookAt, decisions, files, tests }) =>
+  [title, branch, mode, started].every(isText) &&
+  !Number.isNaN(Date.parse(started)) &&
+  isMissingOr(isText, commit) &&
+  isMissingOr(Number.isFinite, seconds) &&
+  isListOf(isCheck, checks) &&
+  isListOf(isText, lookAt) &&
+  isListOf(isText, decisions) &&
+  isMissingOr((list) => isListOf(isFile, list), files) &&
+  isMissingOr((list) => isListOf(isTest, list), tests);
 
 const withoutOutput = (check) => ({ ...check, output: '', findings: [] });
 
@@ -83,15 +108,22 @@ export class Log {
   }
 
   idsOf(type) {
-    return readdirSync(this.runs).filter((name) => name.endsWith(type)).map((name) => name.slice(0, -type.length)).sort();
+    return readdirSync(this.runs)
+      .filter((name) => name.endsWith(type))
+      .map((name) => name.slice(0, -type.length))
+      .sort();
   }
 
   readRuns() {
-    return this.idsOf('.json').map((id) => ({ lookAt: [], decisions: [], ...readJson(join(this.runs, `${id}.json`)), id })).filter(isWhole);
+    return this.idsOf('.json')
+      .map((id) => ({ lookAt: [], decisions: [], ...readJson(join(this.runs, `${id}.json`)), id }))
+      .filter(isWhole);
   }
 
   attemptFor(branch) {
-    const onBranch = this.tryTo(() => this.readRuns(), []).filter((run) => run.branch === branch && run.mode === 'full' && run.result !== 'running');
+    const onBranch = this.tryTo(() => this.readRuns(), []).filter(
+      (run) => run.branch === branch && run.mode === 'full' && run.result !== 'running',
+    );
     const lastGreen = onBranch.findLastIndex(({ result }) => result === 'green');
     return onBranch.length - lastGreen;
   }
@@ -112,7 +144,11 @@ export class Log {
   }
 
   latestPushChecks() {
-    const latest = new Map(this.readRuns().filter(({ mode, result }) => mode === 'full' && result !== 'running').map(({ branch, id }) => [branch, id]));
+    const latest = new Map(
+      this.readRuns()
+        .filter(({ mode, result }) => mode === 'full' && result !== 'running')
+        .map(({ branch, id }) => [branch, id]),
+    );
     return [...latest.values()].sort().slice(-BRANCHES_TO_KEEP);
   }
 
@@ -128,6 +164,11 @@ export class Log {
     this.tryToWrite(() => this.removeOld('.json'));
     this.tryToWrite(() => this.writePages(run, local, { withOthers: true }));
     this.tryToWrite(() => this.removeOld('.html'));
-    this.tryToWrite(() => writeWhileOthersRead(this.text, `${runText(run)}\n\nFull output from every tool\n\n${run.checks.map(outputText).join('\n')}`));
+    this.tryToWrite(() =>
+      writeWhileOthersRead(
+        this.text,
+        `${runText(run)}\n\nFull output from every tool\n\n${run.checks.map(outputText).join('\n')}`,
+      ),
+    );
   }
 }

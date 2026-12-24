@@ -21,10 +21,14 @@ function onUnknownLines(findings, old) {
   });
 }
 
-export const withoutCode = (findings) => findings.map(({ file, rule, code, stops }) => ({ file, rule, stops, line: fingerprint(code) }));
+export const withoutCode = (findings) =>
+  findings.map(({ file, rule, code, stops }) => ({ file, rule, stops, line: fingerprint(code) }));
 
 export function compareFindings(findings, oldFindings, renames = new Map()) {
-  const old = groupBy(oldFindings.map((finding) => ({ ...finding, file: renames.get(finding.file) ?? finding.file })), keyOf);
+  const old = groupBy(
+    oldFindings.map((finding) => ({ ...finding, file: renames.get(finding.file) ?? finding.file })),
+    keyOf,
+  );
   const result = { added: [], swapped: [] };
   for (const [key, group] of groupBy(findings, keyOf)) {
     const before = old.get(key) ?? [];

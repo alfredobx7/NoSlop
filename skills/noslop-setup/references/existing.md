@@ -14,16 +14,18 @@ The script knows the common tools, not all of them. Before you call something mi
 
 ## 2. Show what the project already has
 
-This comes first, on its own, before any suggestion. The user should recognise the project and be sure that nothing was missed.
+Tell the user in your own words what the project is about, and ask if that is right. These are the steps `retell` and `confirm`. Then run the tests, in the step `tests-today`.
+
+The list comes next, on its own, before any suggestion. The user should recognise the project and be sure that nothing was missed.
 
 1. Show one table with every area in [choices.md](choices.md#the-areas) that fits the project, and add the build, the package manager and the instructions for agents:
 
-   | Area | What you have | Does it work? |
-   |---|---|---|
-   | Lint | ESLint, `eslint.config.js` | Yes, no errors |
-   | Tests | Vitest, 42 test files | Yes, all pass |
-   | Git hooks | `.githooks/pre-commit` | No, they are not turned on |
-   | Leaked secrets | Nothing found | |
+   | Area           | What you have              | Does it work?              |
+   | -------------- | -------------------------- | -------------------------- |
+   | Lint           | ESLint, `eslint.config.js` | Yes, no errors             |
+   | Tests          | Vitest, 42 test files      | Yes, all pass              |
+   | Git hooks      | `.githooks/pre-commit`     | No, they are not turned on |
+   | Leaked secrets | Nothing found              |                            |
 
    Say what you ran and what you saw. If you did not run it, write "Not tried" and why. If a tool only fails on the agent folders, write that the project's own code is fine and that NoSlop has to be kept out of that tool.
 2. Ask whether the list is right, and whether something is missing. Suggest nothing yet. Wait for the answer.
@@ -32,22 +34,22 @@ This comes first, on its own, before any suggestion. The user should recognise t
 
 Whatever covers an area and works stays. Never suggest replacing it with ours.
 
-| The project has | Do this |
-|---|---|
-| A lint tool that is not ours, such as ESLint | Keep it. Leave `biome` or `ruff` out of `--tools`, and add its command as `--own-check "Project lint=<command>"`. Offer [our lint rules](choices.md#our-lint-rules-in-another-lint-tool) in it. |
-| Prettier, Black or another formatter | Keep it. If it has a command that only checks, offer it as an own check. |
-| mypy or another type checker | Keep it. Leave ours out of `--tools`, and add its command as an own check. |
+| The project has                                                                                                           | Do this                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A lint tool that is not ours, such as ESLint                                                                              | Keep it. Leave `biome` or `ruff` out of `--tools`, and add its command as `--own-check "Project lint=<command>"`. Offer [our lint rules](choices.md#our-lint-rules-in-another-lint-tool) in it.                                                               |
+| Prettier, Black or another formatter                                                                                      | Keep it. If it has a command that only checks, offer it as an own check.                                                                                                                                                                                      |
+| mypy or another type checker                                                                                              | Keep it. Leave ours out of `--tools`, and add its command as an own check.                                                                                                                                                                                    |
 | Biome, Ruff, TypeScript or Pyright, with its own settings, also as `biome.jsonc`, `.ruff.toml` or inside `pyproject.toml` | Keep the settings and put the tool in `--tools`. Then only new errors stop. Ask whether our rules may be added: no timers, and no `useEffect`. Show them. Never remove a rule. If `add-checks.mjs` says to compare a file with the template, keep the user's. |
-| A tool that also reads the agent folders or `checks/` | [Keep our folders out](choices.md#keep-our-folders-out-of-the-users-tools). Tell the user which file changes. |
-| Hooks in a folder such as `.githooks` | Add `--own-hooks .githooks`, and they run first. If `core.hooksPath` is set, ask before you unset it. |
-| Hooks in `.git/hooks` | Ask whether they may be copied to `.githooks`, so the whole team gets them. Then do as above, and use `turn-on.mjs --replace`. |
-| Husky | `npm install` points git back to Husky. Keep it, and add one line to each file: `node checks/hooks/git-hook.mjs pre-commit "$@"` in `.husky/pre-commit`, and the same for `pre-merge-commit`, `commit-msg` and `pre-push`. |
-| Something that is there but does not work | Say what is wrong and suggest a repair. Ask before you repair or replace it. |
+| A tool that also reads the agent folders or `checks/`                                                                     | [Keep our folders out](choices.md#keep-our-folders-out-of-the-users-tools). Tell the user which file changes.                                                                                                                                                 |
+| Hooks in a folder such as `.githooks`                                                                                     | Add `--own-hooks .githooks`, and they run first. If `core.hooksPath` is set, ask before you unset it.                                                                                                                                                         |
+| Hooks in `.git/hooks`                                                                                                     | Ask whether they may be copied to `.githooks`, so the whole team gets them. Then do as above, and use `turn-on.mjs --replace`.                                                                                                                                |
+| Husky                                                                                                                     | `npm install` points git back to Husky. Keep it, and add one line to each file: `node checks/hooks/git-hook.mjs pre-commit "$@"` in `.husky/pre-commit`, and the same for `pre-merge-commit`, `commit-msg` and `pre-push`.                                    |
+| Something that is there but does not work                                                                                 | Say what is wrong and suggest a repair. Ask before you repair or replace it.                                                                                                                                                                                  |
 
 ## 4. Suggest what is missing
 
 1. Name the areas that are covered in one line, so the user sees that they stay as they are.
-2. Go through only the areas that are missing or do not work, one at a time, as in [How to ask](choices.md#how-to-ask). The rule against comments is our own, so offer it also when the project has a lint tool.
+2. Put only the areas that are missing or do not work in the list, as in [How to ask](choices.md#how-to-ask). The rule against comments is our own, so offer it also when the project has a lint tool.
 3. Run `add-checks.mjs` as in [checks.md](checks.md), with the user's choices and `--list` added. It writes nothing.
 4. Show one list, in plain words, and wait for one yes. Change nothing that is not on it.
    - **Stays as it is:** what the project already has.
@@ -55,10 +57,10 @@ Whatever covers an area and works stays. Never suggest replacing it with ours.
    - **Added:** the tools the user chose, and the new files.
    - **Gets more lines:** for example `package.json` and `.gitignore`.
    - **Left alone:** files that already have other content.
-   - **Hooks:** which exist, whether they are turned on, and what happens to them.
+   - **Hooks:** which exist, whether they are turned on, and what happens to them. Then each of ours, what it does and the risk without it.
    - **To install:** from `check-computer.mjs`.
 
-If the user wants nothing of ours, stop there. The list of what the project has is still useful.
+If the user wants nothing of ours, decline the step `choices` with their answer, and give the report. The list of what the project has is still useful.
 
 ## 5. Do it
 
